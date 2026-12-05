@@ -1,0 +1,2514 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dayshift · protótipo da tela principal</title>
+<script>
+(function () {
+  var pref = 'system';
+  try { pref = new URLSearchParams(location.search).get('theme') || localStorage.getItem('proto-theme') || 'system'; } catch (e) {}
+  var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.pref = pref;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+})();
+</script>
+<style>
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --accent-fill: #0071e3;
+  --tl: 76px;
+  --side-w: 284px;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-window: #1d1e20; --bg-term: #17181a; --bg-side: rgba(36, 37, 42, .68); --bg-elev: #2b2c30; --side-solid: #26272b;
+  --line: rgba(255, 255, 255, .09); --text: rgba(255, 255, 255, .92); --text2: rgba(255, 255, 255, .62);
+  --fill: rgba(255, 255, 255, .06); --fill2: rgba(255, 255, 255, .12);
+  --accent: #0a84ff; --accent-text: #57a9ff; --sel: #0058d0;
+  --orange: #ff9f0a; --orange-text: #ffb340; --green-text: #3ddc68; --red-text: #ff6f66;
+  --add-bg: rgba(48, 209, 88, .13); --del-bg: rgba(255, 69, 58, .13);
+  --shadow-win: 0 36px 90px rgba(0, 0, 0, .55), 0 0 0 .5px rgba(255, 255, 255, .16);
+  --shadow-pop: 0 10px 30px rgba(0, 0, 0, .4);
+  --desk-text: rgba(255, 255, 255, .82);
+  --desk: radial-gradient(60% 70% at 12% 18%, #2b3a8c 0%, transparent 60%),
+          radial-gradient(50% 60% at 88% 12%, #0f6a6f 0%, transparent 62%),
+          radial-gradient(55% 60% at 78% 92%, #6a2a5e 0%, transparent 60%),
+          radial-gradient(45% 55% at 8% 96%, #7a4a16 0%, transparent 60%), #0c1022;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg-window: #ffffff; --bg-term: #fbfbfd; --bg-side: rgba(244, 244, 247, .76); --bg-elev: #ffffff; --side-solid: #f1f1f4;
+  --line: rgba(0, 0, 0, .1); --text: rgba(0, 0, 0, .88); --text2: rgba(0, 0, 0, .62);
+  --fill: rgba(0, 0, 0, .045); --fill2: rgba(0, 0, 0, .09);
+  --accent: #007aff; --accent-text: #0064d6; --sel: #0063e1;
+  --orange: #ff9500; --orange-text: #a85400; --green-text: #1d7a34; --red-text: #c9241c;
+  --add-bg: rgba(52, 199, 89, .16); --del-bg: rgba(255, 59, 48, .12);
+  --shadow-win: 0 36px 90px rgba(30, 40, 80, .3), 0 0 0 .5px rgba(0, 0, 0, .18);
+  --shadow-pop: 0 10px 30px rgba(30, 40, 80, .18);
+  --desk-text: rgba(0, 0, 0, .7);
+  --desk: radial-gradient(60% 70% at 12% 18%, #c3cffc 0%, transparent 60%),
+          radial-gradient(50% 60% at 88% 12%, #bfe9e3 0%, transparent 62%),
+          radial-gradient(55% 60% at 78% 92%, #f1c7e3 0%, transparent 60%),
+          radial-gradient(45% 55% at 8% 96%, #ffdcb5 0%, transparent 60%), #e6ebf5;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  font: 13px/1.4 var(--font); color: var(--text); background: var(--desk); background-attachment: fixed;
+  -webkit-font-smoothing: antialiased; caret-color: var(--accent); overflow: hidden;
+}
+::selection { background: color-mix(in srgb, var(--accent) 36%, transparent); }
+* { scrollbar-width: thin; scrollbar-color: var(--fill2) transparent; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: default; text-align: left; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 1px; }
+kbd { font: 11px var(--font); color: var(--text2); }
+.ic { flex: none; display: block; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Área de trabalho e janela */
+.desktop { height: 100dvh; display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 14px; padding: 26px 26px 16px; }
+.window {
+  position: relative; display: flex; width: min(1440px, 100%); height: min(900px, 100%); min-height: 0;
+  border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-win); background: var(--bg-window);
+}
+.lights { position: absolute; z-index: 7; top: 20px; left: 20px; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; }
+.lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.side-toggle { position: absolute; z-index: 7; top: 12px; left: calc(var(--tl) + 6px); }
+
+.ib { display: inline-grid; place-items: center; width: 30px; height: 28px; border-radius: 7px; color: var(--text2); transition: background .15s, color .15s; }
+.ib:hover { background: var(--fill2); color: var(--text); }
+.ib[aria-pressed="true"] { color: var(--accent-text); }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 7px; font-weight: 500; background: var(--fill2); white-space: nowrap; transition: filter .15s, background .15s; }
+.btn:hover { filter: brightness(1.12); }
+.btn.primary { background: var(--accent-fill); color: #fff; }
+.btn.primary kbd { color: rgba(255, 255, 255, .85); }
+.btn.plain { background: none; color: var(--accent-text); }
+.btn.plain:hover { background: var(--fill); filter: none; }
+.btn:disabled { opacity: .5; filter: none; }
+
+/* Barra lateral */
+.sidebar {
+  flex: none; width: var(--side-w); display: flex; flex-direction: column; min-height: 0;
+  background: var(--bg-side); -webkit-backdrop-filter: blur(50px) saturate(180%); backdrop-filter: blur(50px) saturate(180%);
+  border-right: 1px solid var(--line); transition: margin-left .32s var(--ease), visibility .32s, transform .32s var(--ease);
+}
+.window:not(.sidebar-open) .sidebar { margin-left: calc(var(--side-w) * -1); visibility: hidden; }
+.side-top { height: 52px; flex: none; display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; }
+.search { display: flex; align-items: center; gap: 7px; height: 28px; margin: 0 10px 6px; padding: 0 8px; border-radius: 8px; background: var(--fill); color: var(--text2); }
+.search:hover { background: var(--fill2); }
+.search span { flex: 1; }
+.side-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 10px; }
+.task:hover { background: var(--fill); }
+.task[aria-current="true"] { background: var(--sel); color: #fff; }
+.task[aria-current="true"] .t-sub, .task[aria-current="true"] .t-when { color: rgba(255, 255, 255, .86); }
+.spin { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--fill2); border-top-color: var(--accent); animation: spin .9s linear infinite; }
+.task[aria-current="true"] .spin { border-color: rgba(255, 255, 255, .35); border-top-color: #fff; }
+.spin { border-width: 1.5px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.side-foot { flex: none; display: flex; align-items: center; gap: 7px; padding: 10px 16px 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--text2); }
+
+/* Conteúdo */
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg-window); }
+.toolbar { flex: none; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; border-bottom: 1px solid var(--line); transition: padding-left .32s var(--ease); }
+.window:not(.sidebar-open) .toolbar { padding-left: calc(var(--tl) + 46px); }
+.badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--orange); color: #1d1300; font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
+.panes { flex: 1; min-height: 0; display: flex; }
+
+/* Terminal */
+.term { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: var(--bg-term); }
+.transcript { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px 14px; font: 12.5px/1.62 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.l { padding-left: 2ch; text-indent: -2ch; }
+.l + .l.say, .l + .l.tool, .l + .l.user, .l + .l.run, .l + .l.prompt { margin-top: .62em; }
+.l.user { color: var(--text); font-weight: 600; }
+.l.user .pr, .l.prompt .pr { color: var(--accent-text); }
+.l.tool .b { color: var(--green-text); }
+.l.tool, .l.out { color: var(--text2); }
+.l.tool b { color: var(--text); font-weight: 600; }
+.l.out { padding-left: 4ch; text-indent: -2ch; }
+.l.run { display: flex; align-items: center; gap: 1ch; padding: 0; text-indent: 0; color: var(--accent-text); }
+.l.run small { font-size: inherit; color: var(--text2); }
+.caret { display: inline-block; width: 1ch; height: 1.15em; vertical-align: text-bottom; background: var(--text); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Pedido de atenção */
+.ask { flex: none; margin: 0 14px 12px; padding: 14px 16px; border-radius: 14px; background: var(--bg-elev); box-shadow: var(--shadow-pop); }
+.ask-h { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.ask-h::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+.ask code { display: block; margin: 10px 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--fill); font: 12.5px/1.5 var(--mono); overflow-wrap: anywhere; }
+.ask p { color: var(--text2); }
+.ask p.q { margin-top: 8px; color: var(--text); }
+.ask-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 12px; }
+.ask-actions .grow { flex: 1; }
+.ask-input { flex: 1 1 180px; height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: var(--fill); }
+.ask-input::placeholder { color: var(--text2); }
+
+.status { flex: none; display: flex; align-items: center; gap: 14px; height: 30px; padding: 0 14px; border-top: 1px solid var(--line); font-size: 11px; color: var(--text2); overflow: hidden; white-space: nowrap; }
+.status > span, .status > button { display: inline-flex; align-items: center; gap: 5px; }
+.status .path { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: block; }
+.status .grow { flex: 1; }
+.port { height: 20px; padding: 0 7px; border-radius: 6px; color: var(--text2); }
+.port:hover { background: var(--fill2); color: var(--text); }
+.port i { width: 6px; height: 6px; border-radius: 50%; background: var(--green-text); }
+
+/* Painel de apoio: navegador e alterações */
+.companion { flex: 0 0 46%; max-width: 660px; min-width: 380px; display: flex; flex-direction: column; border-left: 1px solid var(--line); min-height: 0; }
+.window:not(.companion-open) .companion { display: none; }
+.c-head { flex: none; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+.seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--fill2); }
+.seg button { height: 24px; padding: 0 12px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--text2); text-align: center; }
+.seg button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--bg-elev); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+.c-head .grow { flex: 1; }
+.c-meta { font-size: 12px; color: var(--text2); white-space: nowrap; }
+.c-meta .add { color: var(--green-text); } .c-meta .del { color: var(--red-text); }
+.c-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.b-bar { flex: none; display: flex; align-items: center; gap: 4px; height: 42px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+.b-addr { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; height: 28px; margin-left: 4px; padding: 0 6px 0 9px; border-radius: 8px; background: var(--fill); color: var(--text2); }
+.b-addr .url { flex: 1; min-width: 0; color: var(--text); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-chip { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 6px; background: var(--fill2); font-size: 11px; white-space: nowrap; }
+.b-chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--green-text); }
+.b-view { position: relative; flex: 1; min-height: 0; overflow: auto; }
+.empty { height: 100%; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 24px; text-align: center; color: var(--text2); }
+.empty b { color: var(--text); font-size: 15px; font-weight: 600; }
+.empty p { max-width: 34ch; }
+.empty .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* Página de exemplo servida pelo projeto (sempre clara, como um site) */
+.page { min-height: 100%; padding: 26px 28px 32px; background: #fff; color: #1c1c1e; font: 14px/1.45 var(--font); }
+.page h1 { font-size: 21px; font-weight: 650; letter-spacing: -.02em; text-wrap: balance; }
+.page .sum { margin: 6px 0 20px; color: #55565c; }
+.page .sum b { color: #1c1c1e; font-weight: 600; }
+.page table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.page th { padding: 0 0 8px; font-size: 12px; font-weight: 600; color: #55565c; text-align: right; border-bottom: 1px solid #d9d9de; }
+.page td { padding: 9px 0; text-align: right; border-bottom: 1px solid #ececf0; }
+.page th:first-child, .page td:first-child { text-align: left; }
+.page tr.total td { font-weight: 650; border-bottom: 0; transition: background .5s .7s; }
+.page tr.total.hl td { background: #e7f0ff; }
+.page th:first-child, .page td:first-child { padding-left: 8px; }
+.page th:last-child, .page td:last-child { padding-right: 8px; }
+.page tr.total td:first-child { border-radius: 6px 0 0 6px; }
+.page tr.total td:last-child { border-radius: 0 6px 6px 0; }
+.agent-cursor { position: absolute; top: 0; left: 0; z-index: 2; display: flex; align-items: flex-start; gap: 2px; pointer-events: none; transition: transform 1.1s var(--ease); filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .25)); }
+.agent-cursor.now { transition: none; }
+.agent-cursor span { margin-top: 14px; padding: 2px 8px; border-radius: 8px; background: var(--accent-fill); color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+/* Alterações */
+.d-files { flex: none; padding: 8px; border-bottom: 1px solid var(--line); }
+.d-file { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 8px; border-radius: 7px; font: 12px var(--mono); }
+.d-file:hover { background: var(--fill); }
+.d-file[aria-current="true"] { background: var(--fill2); }
+.d-file span:first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-file .add { color: var(--green-text); } .d-file .del { color: var(--red-text); }
+.d-hunk { flex: 1; min-height: 0; overflow: auto; padding: 10px 0; font: 12px/1.6 var(--mono); }
+.d-line { display: grid; grid-template-columns: 4ch 2ch 1fr; padding: 0 14px; white-space: pre; }
+.d-line .n { color: var(--text2); text-align: right; }
+.d-line .s { text-align: center; }
+.d-line.add { background: var(--add-bg); } .d-line.add .s { color: var(--green-text); }
+.d-line.del { background: var(--del-bg); } .d-line.del .s { color: var(--red-text); }
+.d-line.hd { color: var(--text2); padding-bottom: 4px; display: block; }
+
+/* Paleta de comandos */
+dialog { border: 0; padding: 0; color: var(--text); }
+#pal { width: min(580px, calc(100vw - 32px)); margin: 16vh auto 0; border-radius: 16px; background: var(--bg-elev); box-shadow: 0 30px 80px rgba(0, 0, 0, .45), 0 0 0 .5px var(--line); overflow: hidden; }
+#pal::backdrop { background: rgba(0, 0, 0, .28); }
+#pal[open] { animation: pop .22s var(--ease); }
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.985); } }
+.pal-in { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; color: var(--text2); border-bottom: 1px solid var(--line); }
+.pal-in input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16px; color: var(--text); }
+.pal-in input::placeholder { color: var(--text2); }
+.pal-new { display: flex; align-items: center; gap: 10px; padding: 12px 16px 14px; flex-wrap: wrap; }
+.pal-new { gap: 12px; }
+.pal-list { max-height: 44vh; overflow-y: auto; padding: 6px; }
+.pal-sec { padding: 8px 10px 4px; font-size: 11px; font-weight: 600; color: var(--text2); }
+.pal-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border-radius: 8px; }
+.pal-item span:first-of-type { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-item small { font-size: 12px; color: var(--text2); }
+.pal-item[aria-selected="true"] { background: var(--sel); color: #fff; }
+.pal-item[aria-selected="true"] small, .pal-item[aria-selected="true"] kbd { color: rgba(255, 255, 255, .86); }
+.pal-none { padding: 18px 10px; color: var(--text2); text-align: center; }
+
+/* Barra do protótipo (fora do app) */
+.proto { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--desk-text); }
+
+/* Transição da tarefa entre grupos */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(*) { animation-duration: .42s; animation-timing-function: var(--ease); }
+
+@media (max-width: 1080px) {
+  .companion { flex: 1 1 100%; max-width: none; min-width: 0; border-left: 0; }
+  .window.companion-open .term { display: none; }
+  .next-label, .btn kbd.hide-sm { display: none; }
+}
+@media (max-width: 720px) {
+  :root { --tl: 4px; }
+  .desktop { padding: 0; gap: 0; }
+  .window { width: 100%; height: 100dvh; border-radius: 0; }
+  .lights, .proto { display: none; }
+  .sidebar { position: absolute; z-index: 6; inset: 0 auto 0 0; width: min(var(--side-w), 86vw); background: var(--bg-elev); box-shadow: var(--shadow-pop); }
+  .window:not(.sidebar-open) .sidebar { margin-left: 0; transform: translateX(-105%); }
+  .toolbar, .window:not(.sidebar-open) .toolbar { padding-left: calc(var(--tl) + 46px); }
+  .status .path { display: none; }
+  .ask-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .ask-actions .grow { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ── v2: organização, projetos, editor ───────────────────────── */
+html[data-theme="dark"] { --syn-k: #ff7ab2; --syn-s: #ff8170; --syn-c: #8b98a5; --syn-n: #d9c97c; --syn-t: #5dd8ff; --syn-f: #67b7a4; --syn-d: #4eb0cc; --syn-p: #a3c9e0; }
+html[data-theme="light"] { --syn-k: #ad3da4; --syn-s: #c4301b; --syn-c: #5d6c79; --syn-n: #272ad8; --syn-t: #0b4f79; --syn-f: #326d74; --syn-d: #0f68a0; --syn-p: #3b6a86; }
+.side-top { gap: 2px; }
+
+.pic { flex: none; display: inline-grid; place-items: center; border-radius: 26%; overflow: hidden; background: #fff; font-weight: 700; line-height: 1; }
+.pic img { width: 100%; height: 100%; display: block; object-fit: contain; }
+
+.group-h { display: flex; align-items: center; padding: 12px 2px 3px; }
+.group-t { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px 0 4px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--text2); }
+.group-t:hover { background: var(--fill); }
+.group-t > .ic { transition: transform .2s var(--ease); }
+.group-t[aria-expanded="true"] > .ic { transform: rotate(90deg); }
+.group-t > span:first-of-type { display: inline-flex; align-items: center; gap: 7px; }
+.group-t .pic { margin-left: 2px; }
+.group-t .num { font-weight: 500; }
+.group-a { margin-left: auto; height: 22px; padding: 0 6px; border-radius: 6px; font-size: 11px; color: var(--accent-text); opacity: 0; }
+.group-h:hover .group-a, .group-a:focus-visible { opacity: 1; }
+.group-a:hover { background: var(--fill); }
+.group-empty { padding: 4px 8px 6px 34px; font-size: 12px; color: var(--text2); }
+
+.task { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 1px; padding: 7px 8px; border-radius: 8px; align-items: center; }
+.av { position: relative; grid-row: span 2; display: grid; }
+.sb { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 2px var(--side-solid); }
+.sb-needs { background: var(--orange); }
+.sb-work { background: var(--side-solid); }
+.sb-work .spin { width: 9px; height: 9px; }
+.sb-done { background: var(--side-solid); color: var(--text2); }
+.task.st-done .av .pic { opacity: .55; }
+.task[aria-current="true"] .sb { box-shadow: 0 0 0 2px var(--sel); }
+.task[aria-current="true"] .sb-work, .task[aria-current="true"] .sb-done { background: var(--sel); color: #fff; }
+.task.archived { opacity: .62; }
+.t-title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-end { display: flex; align-items: center; gap: 4px; min-height: 18px; font-size: 11px; color: var(--text2); }
+.t-pin { display: grid; }
+.t-more { display: none; place-items: center; width: 22px; height: 18px; border-radius: 5px; color: inherit; }
+.t-more:hover { background: var(--fill2); }
+.task:hover .t-more, .task:focus-within .t-more, .proj:hover .t-more, .proj:focus-within .t-more { display: inline-grid; }
+.task:hover .t-when, .task:focus-within .t-when { display: none; }
+.t-sub { grid-column: 2 / -1; display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--text2); min-width: 0; }
+.t-sub > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task[aria-current="true"] .t-end { color: rgba(255, 255, 255, .86); }
+.t-edit { width: 100%; height: 20px; margin: -1px 0; padding: 0 5px; border: 0; border-radius: 5px; background: var(--bg-elev); color: var(--text); font-weight: 500; outline: 2px solid var(--accent); }
+.t-edit.big { height: 22px; font-weight: 600; max-width: 420px; }
+
+.proj { display: flex; align-items: center; border-radius: 8px; padding-right: 4px; }
+.proj:hover { background: var(--fill); }
+.proj:has(.proj-main[aria-pressed="true"]) { background: var(--fill2); }
+.proj-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 10px; border-radius: 8px; }
+.proj-main span:nth-of-type(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.proj-main .num { color: var(--text2); font-size: 12px; }
+.proj-add { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 8px 6px 12px; border-radius: 8px; color: var(--text2); }
+.proj-add:hover { background: var(--fill); color: var(--text); }
+
+.title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.tt { min-width: 0; flex: 1; }
+.tt b, .tt > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt b { font-weight: 600; }
+.tt > span { font-size: 11px; color: var(--text2); }
+
+/* Menus e folhas flutuantes */
+.pop { position: fixed; z-index: 30; min-width: 208px; padding: 6px; border-radius: 12px; background: var(--bg-elev); box-shadow: var(--shadow-pop), 0 0 0 .5px var(--line); animation: pop .18s var(--ease); }
+.pop.sheet { width: 306px; padding: 14px; }
+.pop h3 { margin: 14px 0 7px; font-size: 11px; font-weight: 600; color: var(--text2); }
+.pop h3:first-child { margin-top: 0; }
+.menu-item { display: flex; align-items: center; gap: 9px; width: 100%; height: 28px; padding: 0 8px; border-radius: 6px; white-space: nowrap; }
+.menu-item:hover:not(:disabled), .menu-item:focus-visible { background: var(--sel); color: #fff; outline: none; }
+.menu-item:disabled { opacity: .45; }
+.menu-sep { height: 1px; margin: 5px 8px; background: var(--line); }
+.menu-label { padding: 4px 8px 3px; font-size: 11px; font-weight: 600; color: var(--text2); }
+.seg.full { display: flex; }
+.seg.full button { flex: 1; }
+.seg button:disabled { opacity: .4; }
+.check { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.check input { accent-color: var(--accent); }
+.pe-head { display: flex; align-items: center; gap: 12px; }
+.pe-name { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border: 0; border-radius: 7px; background: var(--fill); font-weight: 600; }
+.pe-note { margin-top: 8px; font-size: 11px; color: var(--text2); overflow-wrap: anywhere; }
+.pe-foot { display: flex; align-items: center; margin-top: 14px; }
+.pe-foot .grow { flex: 1; }
+.btn.danger { color: var(--red-text); }
+
+/* Editor de arquivos */
+.ed-tabs { flex: none; display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 6px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.ed-tab { flex: none; display: flex; align-items: center; height: 28px; padding: 0 2px 0 10px; border-radius: 7px; color: var(--text2); font-size: 12px; }
+.ed-tab:hover { background: var(--fill); }
+.ed-tab[aria-current="true"] { background: var(--fill2); color: var(--text); }
+.ed-tab > button:first-child { height: 100%; font-weight: 500; white-space: nowrap; }
+.ed-x { display: grid; place-items: center; width: 20px; height: 20px; margin-left: 4px; border-radius: 5px; opacity: 0; }
+.ed-tab:hover .ed-x, .ed-tab[aria-current="true"] .ed-x, .ed-x:focus-visible { opacity: .7; }
+.ed-x:hover { opacity: 1; background: var(--fill2); }
+.ed-x.dirty { opacity: 1; }
+.ed-x.dirty .ic { display: none; }
+.ed-x.dirty::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text2); }
+.ed-x.dirty:hover::before { display: none; }
+.ed-x.dirty:hover .ic { display: block; }
+.ed-add { flex: none; width: 26px; height: 26px; }
+.ed-bar { flex: none; display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--line); }
+.ed-bar .grow { flex: 1; }
+.ed-name { flex: 1; min-width: 0; display: flex; white-space: nowrap; overflow: hidden; font: 12px var(--mono); direction: ltr; }
+.ed-name span { flex: 0 1 auto; min-width: 0; color: var(--text2); overflow: hidden; text-overflow: ellipsis; }
+.ed-name b { flex: none; font-weight: 600; }
+.ed-state { flex: none; margin: 0 6px; font-size: 11px; color: var(--text2); }
+.ed-state.edited { color: var(--orange-text); }
+.ed-state.agent { color: var(--accent-text); }
+.ed-mode { margin-right: 4px; }
+.ed-mode button { height: 22px; padding: 0 9px; font-size: 11.5px; }
+.ed-ask { font-size: 12.5px; }
+.ed-bar .btn { height: 26px; padding: 0 10px; margin-left: 4px; }
+.ed-body { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.ed-cm { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ed-cm .cm-editor { flex: 1; min-height: 0; }
+.md-prev { flex: 1; overflow: auto; padding: 22px 26px 40px; font: 14px/1.6 var(--font); color: var(--text); }
+.md-prev > * { max-width: 72ch; }
+.md-prev h1, .md-prev h2, .md-prev h3 { margin: 1.4em 0 .5em; line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; }
+.md-prev h1 { margin-top: 0; font-size: 22px; } .md-prev h2 { font-size: 17px; } .md-prev h3 { font-size: 15px; }
+.md-prev p, .md-prev ul, .md-prev ol, .md-prev pre, .md-prev table, .md-prev blockquote { margin: 0 0 .9em; }
+.md-prev ul, .md-prev ol { padding-left: 1.4em; }
+.md-prev a { color: var(--accent-text); text-underline-offset: 2px; }
+.md-prev code { padding: 1px 5px; border-radius: 5px; background: var(--fill2); font: 12.5px var(--mono); }
+.md-prev pre { padding: 12px 14px; border-radius: 10px; background: var(--fill); overflow: auto; }
+.md-prev pre code { padding: 0; background: none; }
+.md-prev blockquote { padding-left: 12px; border-left: 3px solid var(--fill2); color: var(--text2); }
+.md-prev table { border-collapse: collapse; font-size: 13px; }
+.md-prev th, .md-prev td { padding: 5px 10px; border: 1px solid var(--line); text-align: left; }
+.md-prev img { max-width: 100%; border-radius: 8px; }
+.md-prev hr { border: 0; border-top: 1px solid var(--line); margin: 1.4em 0; }
+
+/* Busca no projeto */
+.pal-grep { padding: 8px 16px 10px; gap: 10px; flex-wrap: nowrap; border-bottom: 1px solid var(--line); }
+.pal-grep .seg button { min-width: 34px; font: 600 12px var(--mono); }
+.pal-grep .pal-hint { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grep-file { display: flex; align-items: center; gap: 6px; padding-top: 10px; color: var(--text); font-weight: 400; }
+.grep-file b { font-weight: 600; }
+.grep-file span { color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grep-file .ic { color: var(--text2); flex: none; }
+.pal-item.grep-hit { height: 28px; gap: 12px; }
+.grep-hit small { width: 4ch; flex: none; text-align: right; }
+.grep-hit .gl { font: 12px var(--mono); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.grep-hit mark { background: color-mix(in srgb, var(--orange) 34%, transparent); color: inherit; border-radius: 2px; }
+.grep-hit[aria-selected="true"] mark { background: rgba(255, 255, 255, .3); }
+
+/* Terminal real */
+.xterm-host { position: relative; flex: 1; min-height: 0; padding: 10px 4px 6px 14px; }
+.xt { width: 100%; height: 100%; }
+.xt .xterm-viewport { background: transparent !important; }
+.xterm .xterm-viewport::-webkit-scrollbar { width: 10px; }
+.xterm .xterm-viewport::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: var(--fill2) padding-box; }
+.t-over { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 12px; background: var(--bg-elev); box-shadow: var(--shadow-pop); font-size: 13px; white-space: nowrap; }
+.t-over span { color: var(--text2); }
+.welcome { height: 100%; font: 13px/1.5 var(--font); white-space: normal; flex: 1; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 40px; text-align: center; color: var(--text2); }
+.welcome b { color: var(--text); font-size: 17px; font-weight: 600; }
+.welcome p { max-width: 42ch; }
+.welcome .row { display: flex; gap: 8px; margin-top: 12px; }
+.win-empty .companion { display: none; }
+.b-addr input.url { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--text); font: 12.5px var(--font); outline: none; }
+.d-open { display: flex; justify-content: flex-end; padding: 0 10px 6px; }
+.d-file small { color: var(--green-text); font-size: 10.5px; }
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 50; transform: translateX(-50%); max-width: min(560px, 90vw); padding: 10px 16px; border-radius: 10px; background: var(--bg-elev); color: var(--text); box-shadow: var(--shadow-pop); font-size: 13px; }
+.side-foot .upd { margin-left: auto; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--accent-fill); color: #fff; font-size: 11px; font-weight: 600; }
+
+/* Cartão de permissão por cima do terminal */
+.term { position: relative; }
+.ask-float { position: absolute; left: 0; right: 0; bottom: 34px; z-index: 3; }
+.ask-float .ask { margin: 0 18px 10px; animation: rise .22s var(--ease); }
+.ask code { max-height: 168px; overflow: auto; white-space: pre-wrap; }
+.ask kbd { margin-left: 2px; }
+.tt-mode { height: 18px; padding: 0 6px; border-radius: 5px; background: var(--fill); color: var(--text2); font-size: 11px; }
+.tt-mode:hover { background: var(--fill2); color: var(--text); }
+.perm-menu { width: 300px; }
+.perm-item { height: auto; min-height: 44px; align-items: flex-start; padding: 6px 8px; white-space: normal; }
+.perm-item .pm-check { width: 14px; flex: none; margin-top: 2px; }
+.pm-t { display: grid; gap: 1px; }
+.pm-t b { font-weight: 500; }
+.pm-t small { font-size: 11.5px; color: var(--text2); }
+.perm-item:hover .pm-t small, .perm-item:focus-visible .pm-t small { color: rgba(255, 255, 255, .85); }
+.pm-note { padding: 6px 8px 2px; font-size: 11.5px; color: var(--text2); }
+.pe-sel { width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 7px; background: var(--fill2); color: var(--text); font: inherit; }
+.ask-h .grow { flex: 1; }
+.ask-link { font-size: 12px; font-weight: 400; color: var(--text2); }
+.ask-link:hover { color: var(--accent-text); }
+.ask-float .ask-actions { flex-wrap: nowrap; }
+.sheet:focus-visible { outline: none; }
+.btn:not(.primary) kbd { color: var(--text2); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+/* Terminal da tarefa, embaixo do agente */
+.sh-split { flex: none; height: 9px; margin: 0 14px; cursor: row-resize; display: grid; place-items: center; }
+.sh-split::before { content: ""; width: 100%; height: 1px; background: var(--line); }
+.shell-pane { flex: none; display: flex; flex-direction: column; min-height: 110px; }
+.sh-bar { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px 0 16px; font-size: 11.5px; color: var(--text2); }
+.sh-bar .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); }
+.shell-pane .xterm-host { padding-top: 2px; }
+.st-btn { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 6px; color: var(--text2); }
+.st-btn:hover, .st-btn[aria-pressed="true"] { background: var(--fill); color: var(--text); }
+.st-btn i { width: 6px; height: 6px; border-radius: 50%; background: var(--green-text); }
+
+/* Soltar arquivos */
+.drop-hint { position: absolute; inset: 8px; z-index: 6; display: grid; place-items: center; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--accent-text); font-weight: 600; pointer-events: none; }
+.xterm-host, .c-body { position: relative; }
+
+/* Troca de tarefa */
+@keyframes swapIn { from { opacity: 0; transform: translateY(3px); } }
+.swap { animation: swapIn .18s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .swap, .ask-float .ask, .sheet[open] { animation: none; } }
+
+/* Estados vazios */
+.glyph { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 6px; border-radius: 12px; background: var(--fill); color: var(--text2); }
+
+/* Folhas: primeira abertura e Ajustes */
+.sheet { width: min(560px, calc(100vw - 32px)); max-height: min(660px, calc(100vh - 64px)); margin: auto; border-radius: 16px; background: var(--bg-elev); box-shadow: 0 30px 80px rgba(0, 0, 0, .45), 0 0 0 .5px var(--line); overflow: hidden; }
+.sheet[open] { display: flex; flex-direction: column; animation: pop .22s var(--ease); }
+.sheet::backdrop { background: rgba(0, 0, 0, .28); }
+.sh-head { padding: 22px 24px 10px; }
+.sh-head h2 { font-size: 17px; font-weight: 600; }
+.sh-head p { margin-top: 4px; color: var(--text2); }
+.steps { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-size: 11.5px; color: var(--text2); white-space: nowrap; }
+.steps .bar { flex: 1; height: 4px; border-radius: 2px; background: var(--fill2); overflow: hidden; }
+.steps .bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width .3s var(--ease); }
+.sh-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 14px 14px; }
+.sh-foot { display: flex; align-items: center; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
+.sh-foot .grow { flex: 1; }
+.sh-foot .ver { font-size: 12px; color: var(--text2); }
+.ob-row { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 7px 10px; border-radius: 10px; }
+label.ob-row { cursor: default; }
+label.ob-row:hover { background: var(--fill); }
+.ob-row input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+.ob-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ob-t b { font-weight: 500; }
+.ob-t small { overflow: hidden; font-size: 12px; color: var(--text2); text-overflow: ellipsis; white-space: nowrap; }
+.ob-t code { justify-self: start; margin-top: 4px; padding: 3px 7px; border-radius: 6px; background: var(--fill); font: 11.5px var(--mono); user-select: all; -webkit-user-select: all; }
+.ob-row .ok { color: var(--green-text); }
+.ob-wait { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 160px; color: var(--text2); text-align: center; }
+.ob-warn { margin: 8px 10px; padding: 10px 12px; border-radius: 10px; background: var(--fill); font-size: 12.5px; }
+.pf-sec { padding: 14px 10px 6px; font-size: 11px; font-weight: 600; color: var(--text2); }
+.pf-group { border-radius: 10px; background: var(--fill); }
+.pf-row { display: flex; align-items: center; gap: 16px; min-height: 44px; padding: 8px 12px; }
+.pf-row + .pf-row { border-top: 1px solid var(--line); }
+.pf-row > span { flex: 1; min-width: 0; }
+.pf-row > span small { display: block; margin-top: 1px; font-size: 12px; color: var(--text2); }
+.pf-row select { height: 26px; max-width: 46%; padding: 0 8px; border: 0; border-radius: 7px; background: var(--fill2); color: var(--text); font: inherit; }
+.switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 34px; height: 20px; margin: 0; border-radius: 10px; background: var(--fill2); transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s var(--ease); }
+.switch:checked { background: #34c759; }
+.switch:checked::after { transform: translateX(14px); }
+
+/* Abrir arquivo (⌘P) */
+.pal-item .pf { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
+.pal-item .pf b { font-weight: 500; }
+.pal-item .pf small { overflow: hidden; text-overflow: ellipsis; }
+.pal-item > .ic { color: var(--text2); }
+.pal-item[aria-selected="true"] > .ic { color: #fff; }
+
+/* Agentes */
+.am { flex: none; display: inline-block; vertical-align: -2px; }
+.t-agent { display: inline-grid; color: var(--text2); opacity: .8; }
+.task[aria-current="true"] .t-agent { color: #fff; opacity: .9; }
+.tt-agent { display: inline-flex; align-items: center; gap: 4px; }
+.pal-row { flex: 1 1 100%; display: flex; align-items: center; gap: 12px; }
+.pal-row > span { width: 52px; flex: none; font-size: 12px; color: var(--text2); }
+.pal-row .seg { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.pal-row .seg button { flex: none; white-space: nowrap; }
+.seg button.ag { display: inline-flex; align-items: center; gap: 6px; }
+.pal-hint { flex: 1 1 100%; font-size: 12px; color: var(--text2); }
+.pal-hint code { font: 11.5px var(--mono); color: var(--text); }
+.pal-warn { flex: 1 1 100%; padding: 10px 12px; border-radius: 10px; background: var(--fill); color: var(--text); font-size: 12.5px; }
+.pal-warn code { font: 12px var(--mono); }
+
+/* Editor de texto embutido */
+.flink { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; border-radius: 3px; }
+.flink:hover { color: var(--accent-text); }
+
+/* App nativo (Tauri): a janela é a própria janela do sistema */
+html.native, html.native body { background: transparent; }
+html.native .desktop { padding: 0; gap: 0; display: block; }
+html.native .window { width: 100%; height: 100vh; border-radius: 0; box-shadow: none; background: transparent; }
+html.native .lights, html.native .proto { display: none; }
+html.native .sidebar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.native[data-theme="dark"] { --bg-side: rgba(30, 31, 36, .42); --side-solid: #2a2a2e; }
+html.native[data-theme="light"] { --bg-side: rgba(246, 246, 249, .46); --side-solid: #ececef; }
+
+@media (max-width: 720px) {
+  .pop.sheet { width: min(306px, calc(100vw - 16px)); }
+  .t-more { display: inline-grid; }
+  .task .t-when { display: none; }
+}
+.pop.noanim { animation: none; }
+</style>
+<link rel="stylesheet" href="vendor/xterm.css">
+</head>
+<body>
+<div class="desktop">
+  <main class="window sidebar-open companion-open" id="win">
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+    <button class="ib side-toggle" data-act="toggle-sidebar" aria-label="Mostrar ou ocultar a barra lateral" data-ic="sidebar"></button>
+
+    <aside class="sidebar" id="sidebar" aria-label="Tarefas">
+      <div class="side-top" data-tauri-drag-region>
+        <button class="ib" data-act="view" aria-label="Organização e aparência" title="Organização e aparência" data-ic="lines"></button>
+        <button class="ib" data-act="new" aria-label="Nova tarefa" title="Nova tarefa" data-ic="plus"></button>
+      </div>
+      <button class="search" data-act="palette"><i data-ic="search"></i><span>Buscar ou executar</span><kbd>⌘K</kbd></button>
+      <nav class="side-scroll" id="side-list"></nav>
+      <div class="side-foot" id="side-foot"></div>
+    </aside>
+
+    <section class="content">
+      <header class="toolbar" data-tauri-drag-region>
+        <div class="title" id="title" data-tauri-drag-region></div>
+        <button class="btn" id="next-btn" data-act="next"></button>
+        <button class="ib" id="comp-toggle" data-act="toggle-companion" aria-label="Mostrar ou ocultar o painel de apoio" data-ic="panel"></button>
+      </header>
+      <div class="panes">
+        <section class="term" aria-label="Terminal do agente">
+          <div class="transcript" id="transcript" tabindex="0"></div>
+          <div class="xterm-host" id="xterm-host" hidden></div>
+          <div class="sh-split" id="sh-split" role="separator" aria-label="Redimensionar o terminal" hidden></div>
+          <div class="shell-pane" id="shell-pane" hidden><div class="sh-bar"><span class="path" id="sh-path"></span><button class="ib" data-act="shell" aria-label="Fechar o terminal (continua rodando)" title="Fechar (continua rodando)"><svg class="ic" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg></button></div><div class="xterm-host" id="shell-host"></div></div>
+          <div id="ask-slot"></div>
+          <div class="status" id="status"></div>
+        </section>
+        <section class="companion" aria-label="Navegador, alterações e arquivo">
+          <div class="c-head" id="c-head"></div>
+          <div class="c-body" id="c-body"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="proto"><span>Dayshift · protótipo da tela principal · dados ilustrativos</span></div>
+</div>
+
+<div class="pop" id="pop" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<dialog class="sheet" id="sheet" aria-label="Dayshift"><div class="sh-head" id="sh-head"></div><div class="sh-body" id="sh-body"></div><div class="sh-foot" id="sh-foot"></div></dialog>
+
+<dialog id="pal" aria-label="Paleta de comandos">
+  <div class="pal-in"><i data-ic="search"></i><input id="palq" type="text" autocomplete="off" spellcheck="false" aria-label="Buscar ou executar"></div>
+  <div class="pal-new" id="pal-new" hidden></div>
+  <div class="pal-list" id="pal-list"></div>
+</dialog>
+
+<script>
+/* No app, o editor e o terminal só carregam quando são usados pela primeira vez. */
+if (!window.__TAURI__) document.write('<script src="vendor/editor.js"><\/script><script src="vendor/terminal.js"><\/script>');
+</script>
+<script>
+if (window.__TAURI__) document.documentElement.classList.add('native');
+
+const I = {
+  term: '<rect x="2.5" y="3.5" width="15" height="13" rx="3"/><path d="m6 8 2.5 2L6 12M10.5 12.5h3.5"/>',
+  sun: '<path d="M5.5 12a4.5 4.5 0 0 1 9 0z"/><path d="M3 14.5h14M6 17h8M10 3v2M4.3 5.6l1.4 1.4M15.7 5.6l-1.4 1.4"/>',
+  sidebar: '<rect x="2.5" y="3.5" width="15" height="13" rx="3"/><path d="M7.5 3.5v13"/>',
+  panel: '<rect x="2.5" y="3.5" width="15" height="13" rx="3"/><path d="M12.5 3.5v13"/>',
+  plus: '<path d="M10 4.5v11M4.5 10h11"/>',
+  lines: '<path d="M3.5 6h13M6 10h8M8.5 14h3"/>',
+  search: '<circle cx="9" cy="9" r="5"/><path d="m13 13 3.5 3.5"/>',
+  back: '<path d="m11.5 5-5 5 5 5"/>',
+  fwd: '<path d="m8.5 5 5 5-5 5"/>',
+  reload: '<path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9"/><path d="M15.5 4.5v3h-3"/>',
+  branch: '<circle cx="6" cy="5" r="1.75"/><circle cx="6" cy="15" r="1.75"/><circle cx="14" cy="7" r="1.75"/><path d="M6 6.75v6.5M14 8.75c0 2.6-2.2 3.3-4.6 3.5"/>',
+  globe: '<circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c2 2 2.6 4.2 2.6 6.5S12 14.5 10 16.5c-2-2-2.6-4.2-2.6-6.5S8 5.5 10 3.5Z"/>',
+  bell: '<path d="M10 3.5A4.5 4.5 0 0 0 5.5 8c0 3-1.5 4-1.5 5h12c0-1-1.5-2-1.5-5A4.5 4.5 0 0 0 10 3.5ZM8.25 15.5a1.75 1.75 0 0 0 3.5 0"/>',
+  check: '<path d="m5 10.5 3.2 3.2L15 6.8"/>',
+  chip: '<rect x="5" y="5" width="10" height="10" rx="2"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5"/>',
+  pin: '<path d="M7.5 3.5h5l-.6 4.3 2.1 2.7H6l2.1-2.7-.6-4.3ZM10 10.5v6"/>',
+  more: '<circle cx="5" cy="10" r="1.3" fill="currentColor" stroke="none"/><circle cx="10" cy="10" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.3" fill="currentColor" stroke="none"/>',
+  pencil: '<path d="m4 16 .8-3.2 8.7-8.7a1.4 1.4 0 0 1 2 0l.4.4a1.4 1.4 0 0 1 0 2l-8.7 8.7L4 16Z"/>',
+  archive: '<rect x="3" y="4.5" width="14" height="3.5" rx="1"/><path d="M4.5 8v6A1.5 1.5 0 0 0 6 15.5h8a1.5 1.5 0 0 0 1.5-1.5V8M8.5 11h3"/>',
+  close: '<path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/>',
+  hash: '<path d="M8 3.5 6.5 16.5M13.5 3.5 12 16.5M4 7.5h12.5M3.5 12.5H16"/>',
+  external: '<path d="M11.5 3.5h5v5M16.5 3.5l-7 7"/><path d="M14.5 11.5v4a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h4"/>',
+  file: '<path d="M5.5 3h6l3.5 3.5V16a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M11.5 3v3.5H15"/>',
+  folder: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h3l1.5 1.5h6.5A1.5 1.5 0 0 1 17 8v6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14V6.5Z"/>'
+};
+const icon = (n, s = 16) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = icon(el.dataset.ic); });
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const hesc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const $ = id => document.getElementById(id);
+
+/* Logos encontradas nas pastas reais dos projetos (o app faz essa busca ao adicionar a pasta). */
+const LOGOS = {"mesa": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxYzFjMWYiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIxNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmY3YTQ1IiBzdHJva2Utd2lkdGg9IjYiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI0LjUiIGZpbGw9IiNmZjdhNDUiLz48L3N2Zz4=", "atlas": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZjNkMmUiLz48cGF0aCBkPSJNMTQgNDcgMzIgMTVsMTggMzJ6IiBmaWxsPSIjMzRkMzk5Ii8+PHBhdGggZD0iTTI1IDQ3IDMyIDM0bDcgMTN6IiBmaWxsPSIjMGYzZDJlIi8+PC9zdmc+", "ripple": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwYjI1MzAiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIxOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjJkM2VlIiBzdHJva2Utd2lkdGg9IjQiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI5IiBmaWxsPSIjMjJkM2VlIi8+PC9zdmc+", "canteiro": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiNmZmZmZmYiLz48cGF0aCBkPSJNMjEgMzBWMTloMjJ2MTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UwMjYxYiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHJlY3QgeD0iMTMiIHk9IjMwIiB3aWR0aD0iMzgiIGhlaWdodD0iMTgiIHJ4PSI0IiBmaWxsPSIjZTAyNjFiIi8+PC9zdmc+"};
+const baseProjects = window.__TAURI__ ? [] : [
+  { id: 'mesa', name: 'Mesa', path: '~/dev/Mesa', color: '#e2603a', logo: LOGOS.mesa, logoSrc: 'public/favicon.svg', mode: 'auto', agent: 'claude' },
+  { id: 'atlas', name: 'Atlas', path: '~/dev/Atlas', color: '#10936b', logo: LOGOS.atlas, logoSrc: 'apps/web/app/icon.svg', mode: 'auto', agent: 'codex' },
+  { id: 'ripple', name: 'Ripple', path: '~/dev/ripple', color: '#22d3ee', logo: LOGOS.ripple, logoSrc: 'apps/web/app/icon.svg', mode: 'auto', agent: 'claude' },
+  { id: 'canteiro', name: 'Canteiro', path: '~/dev/canteiro', color: '#e0261b', logo: LOGOS['canteiro'], logoSrc: 'src/app/icon.png', mode: 'auto', agent: 'codex' }
+];
+
+
+/* Agentes que o Dayshift sabe iniciar. Marcas: Simple Icons. */
+const AGENTS = {
+  claude: { name: 'Claude Code', cmd: 'claude', color: '#d97757', d: "m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z" },
+  codex: { name: 'Codex', cmd: 'codex', color: 'currentColor', d: "M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z" },
+  gemini: { name: 'Gemini CLI', cmd: 'gemini', color: '#8e75b2', d: "M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81" },
+  opencode: { name: 'OpenCode', cmd: 'opencode', color: 'currentColor', d: null }
+};
+const AGENT_ORDER = ['claude', 'codex', 'gemini', 'opencode'];
+/* Quanto o agente pode fazer sozinho. Vazio: o que já está configurado no próprio agente. */
+const PERMS = {
+  '': { name: 'Padrão do agente', short: 'Padrão', desc: 'Usa a configuração que você já tem no agente.' },
+  manual: { name: 'Perguntar', short: 'Perguntar', desc: 'Pede sua permissão antes de editar arquivos e rodar comandos.' },
+  acceptEdits: { name: 'Aceitar edições', short: 'Edições', desc: 'Edita arquivos sozinho e pergunta antes de rodar comandos.' },
+  auto: { name: 'Automático', short: 'Automático', desc: 'O agente decide o que é seguro e só pergunta o arriscado.' },
+  plan: { name: 'Só planejar', short: 'Planejar', desc: 'Lê o código e propõe um plano, sem mudar nada.' },
+  bypassPermissions: { name: 'Sem perguntas', short: 'Sem perguntas', desc: 'Faz tudo sem pedir. Use só quando confiar na tarefa.' }
+};
+const PERM_ORDER = ['', 'manual', 'acceptEdits', 'auto', 'plan', 'bypassPermissions'];
+const hasPerms = agent => ['claude', 'codex', 'gemini'].includes(agent);
+const permFor = pid => { const p = P(pid); return p && p.perm != null ? p.perm : ((ui.settings || {}).perm || ''); };
+/* No navegador o protótipo finge o que foi encontrado nesta máquina; no app, detect_agents responde. */
+let installed = { claude: '~/.local/bin/claude', codex: '/opt/homebrew/bin/codex' };
+const isInstalled = id => !!installed[id];
+const firstInstalled = () => AGENT_ORDER.find(isInstalled) || null;
+const agentName = id => (AGENTS[id] || { name: id }).name;
+function agentMark(id, s = 14, mono = false) {
+  const a = AGENTS[id];
+  if (!a || !a.d) return `<svg class="am" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" opacity=".18"/><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" font-family="-apple-system, sans-serif">${esc((a ? a.name : id)[0])}</text></svg>`;
+  return `<svg class="am" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${a.d}" fill="${mono ? 'currentColor' : a.color}"/></svg>`;
+}
+
+/* Arquivos com conteúdo de exemplo para o editor embutido. */
+const FILES = {
+  'apps/custos/services/cmv.py': { start: 109, text: `def calcular_custo_entrada(entrada):
+    """Custo da entrada com o frete já rateado entre os itens."""
+    frete = entrada.frete_rateado()
+    entrada.custo_frete_rateado = frete
+    entrada.custo_com_frete = entrada.custo_total + frete
+    return entrada.custo_com_frete
+
+
+def consolidar_cmv(restaurante, periodo):
+    entradas = Entrada.objects.do_periodo(restaurante, periodo)
+    total = sum(e.custo_com_frete for e in entradas)
+    return ResultadoCMV(
+        periodo=periodo,
+        valor=total,
+    )`, changes: [{ type: 'add', from: 4, to: 4 }, { type: 'mod', from: 5, to: 5 }, { type: 'mod', from: 11, to: 11 }] },
+  'apps/custos/models/entrada.py': { start: 41, text: `class Entrada(models.Model):
+    restaurante = models.ForeignKey(Restaurante, on_delete=models.CASCADE)
+    fornecedor = models.ForeignKey(Fornecedor, on_delete=models.PROTECT)
+    data = models.DateField()
+    custo_total = models.DecimalField(max_digits=12, decimal_places=2)
+    frete = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    # Frete já dividido entre os itens; gravado ao calcular o custo.
+    custo_frete_rateado = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0
+    )
+
+    objects = EntradaQuerySet.as_manager()`, changes: [{ type: 'add', from: 7, to: 10 }] },
+  'README.md': { start: 1, text: `# Mesa
+
+Custo, ficha técnica, estoque, vendas e financeiro de restaurantes.
+
+## Rodando local
+
+Tudo sobe no Docker:
+
+\`\`\`bash
+docker compose up -d
+docker compose exec api python manage.py migrate
+\`\`\`
+
+O front fica em \`localhost:3000\` e a API em \`localhost:8000\`.
+
+## Pastas
+
+| Pasta | O que tem |
+| --- | --- |
+| \`apps/custos\` | CMV, rateio de frete, fechamento do mês |
+| \`apps/estoque\` | Entradas, NF-e, inventário |
+| \`mesa-web\` | Angular |
+
+> O CMV oficial é o do fechamento. Não recalcule a partir dos dados brutos.` }
+};
+
+const tasks = [
+  {
+    id: 'cmv', title: 'Corrigir cálculo do CMV', project: 'mesa', state: 'needs', status: 'Quer rodar a migração', when: '2 min',
+    agent: 'claude', branch: 'tarefa/cmv-rateio', mem: 412, ports: [[3000, 'web'], [8000, 'api']], url: 'localhost:3000/cmv?mes=2026-11', page: 'cmv',
+    lines: [
+      ['user', 'O CMV de novembro está somando o rateio de frete duas vezes. Corrige e confere com o fechamento.'],
+      ['say', 'Vou localizar onde o rateio de frete entra no cálculo.'],
+      ['tool', 'Search', 'pattern: "rateio_frete", path: "apps/custos"'], ['out', '4 arquivos'],
+      ['tool', 'Read', 'apps/custos/services/cmv.py'], ['out', '212 linhas'],
+      ['say', 'O frete é somado em calcular_custo_entrada() e de novo em consolidar_cmv(). Vou remover a segunda soma e gravar o valor já rateado na entrada.'],
+      ['tool', 'Update', 'apps/custos/services/cmv.py'], ['out', '+9 −14'],
+      ['tool', 'Update', 'apps/custos/models/entrada.py'], ['out', '+6 −0'],
+      ['tool', 'Write', 'apps/custos/migrations/0042_entrada_custo_frete_rateado.py'], ['out', '+18 −0'],
+      ['tool', 'Update', 'apps/custos/tests/test_cmv.py'], ['out', '+21 −3'],
+      ['tool', 'Bash', 'docker compose exec api pytest apps/custos -q'], ['out', '32 passed in 8.41s'],
+      ['say', 'Os testes passam. Falta criar a coluna no banco de desenvolvimento.']
+    ],
+    ask: { type: 'permission', title: 'Claude Code quer rodar um comando', command: 'docker compose exec api python manage.py migrate custos', why: 'Cria a coluna custo_frete_rateado no banco de desenvolvimento.' },
+    after: { status: 'Conferindo o CMV no navegador', cursor: true, lines: [
+      ['tool', 'Bash', 'docker compose exec api python manage.py migrate custos'], ['out', 'Applying custos.0042_entrada_custo_frete_rateado... OK'],
+      ['say', 'Coluna criada. Vou conferir o total de novembro na tela.'],
+      ['run', 'Lendo localhost:3000/cmv', 'esc para interromper']
+    ] },
+    files: [
+      ['apps/custos/services/cmv.py', 9, 14], ['apps/custos/models/entrada.py', 6, 0],
+      ['apps/custos/migrations/0042_entrada_custo_frete_rateado.py', 18, 0], ['apps/custos/tests/test_cmv.py', 21, 3]
+    ],
+    hunk: [
+      ['hd', '@@ -118,11 +118,6 @@ def consolidar_cmv(restaurante, periodo):'],
+      ['ctx', 118, '    entradas = Entrada.objects.do_periodo(restaurante, periodo)'],
+      ['del', 119, '    custo = sum(e.custo_total for e in entradas)'],
+      ['del', 120, '    frete = sum(e.frete_rateado() for e in entradas)'],
+      ['del', 121, '    total = custo + frete'],
+      ['add', 119, '    total = sum(e.custo_com_frete for e in entradas)'],
+      ['ctx', 120, '    return ResultadoCMV('],
+      ['ctx', 121, '        periodo=periodo,'],
+      ['ctx', 122, '        valor=total,'],
+      ['ctx', 123, '    )']
+    ]
+  },
+  {
+    id: 'passkey', title: 'Login com passkey', project: 'atlas', state: 'needs', status: 'Pergunta: manter senha?', when: '9 min',
+    agent: 'codex', branch: 'tarefa/login-passkey', mem: 388, ports: [[5173, 'web']], url: null,
+    lines: [
+      ['user', 'Adiciona login com passkey na tela de entrada.'],
+      ['say', 'Vou usar WebAuthn sobre o backend que já existe em contas/.'],
+      ['tool', 'Read', 'web/src/app/login/login.component.ts'], ['out', '148 linhas'],
+      ['tool', 'Update', 'web/src/app/login/login.component.ts'], ['out', '+42 −6'],
+      ['tool', 'Write', 'api/contas/views/passkey.py'], ['out', '+58 −0'],
+      ['say', 'Cadastro e entrada com passkey funcionam no ambiente local. Antes de remover qualquer coisa, preciso de uma decisão.']
+    ],
+    ask: { type: 'question', title: 'Codex tem uma pergunta', text: 'Mantenho o login por senha como alternativa para quem ainda não tem passkey?', options: ['Só passkey', 'Manter senha'] },
+    after: { status: 'Ajustando a tela de entrada', lines: [['say', 'Entendido. Ajustando a tela de entrada.'], ['run', 'Editando login.component.html', 'esc para interromper']] },
+    files: [['web/src/app/login/login.component.ts', 42, 6], ['api/contas/views/passkey.py', 58, 0]]
+  },
+  {
+    id: 'nfe', title: 'Importar notas fiscais por XML', project: 'mesa', state: 'working', status: 'Rodando testes, 14 de 32', when: '',
+    agent: 'claude', branch: 'tarefa/importar-nfe-xml', mem: 356, ports: [[3001, 'web'], [8001, 'api']], url: null,
+    lines: [
+      ['user', 'Permite importar notas fiscais por XML e criar as entradas de estoque.'],
+      ['tool', 'Read', 'apps/estoque/importadores/nfe.py'], ['out', '96 linhas'],
+      ['tool', 'Update', 'apps/estoque/importadores/nfe.py'], ['out', '+121 −18'],
+      ['tool', 'Write', 'apps/estoque/tests/test_importar_nfe.py'], ['out', '+74 −0'],
+      ['tool', 'Bash', 'docker compose exec api pytest apps/estoque -q'],
+      ['run', 'Rodando testes, 14 de 32', 'esc para interromper']
+    ],
+    files: [['apps/estoque/importadores/nfe.py', 121, 18], ['apps/estoque/tests/test_importar_nfe.py', 74, 0]]
+  },
+  {
+    id: 'fila', title: 'Refatorar fila de e-mails', project: 'ripple', state: 'working', status: 'Editando worker.py', when: '',
+    agent: 'claude', branch: 'tarefa/fila-emails', mem: 301, ports: [], url: null,
+    lines: [
+      ['user', 'Separa o envio de e-mails em uma fila com nova tentativa automática.'],
+      ['say', 'Vou extrair o envio para um worker e registrar cada tentativa.'],
+      ['tool', 'Read', 'app/emails/sender.py'], ['out', '184 linhas'],
+      ['run', 'Editando app/emails/worker.py', 'esc para interromper']
+    ],
+    files: []
+  },
+  {
+    id: 'pdf', title: 'Relatório de obra em PDF', project: 'canteiro', state: 'working', status: 'Lendo 12 arquivos', when: '',
+    agent: 'codex', branch: 'tarefa/relatorio-pdf', mem: 274, ports: [], url: null,
+    lines: [
+      ['user', 'Gera o relatório semanal da obra em PDF com fotos e medições.'],
+      ['tool', 'Search', 'pattern: "medicao", path: "src"'], ['out', '12 arquivos'],
+      ['run', 'Lendo 12 arquivos', 'esc para interromper']
+    ],
+    files: []
+  },
+  {
+    id: 'pag', title: 'Paginação na lista de insumos', project: 'mesa', state: 'done', status: 'PR #214 aberto · +86 −12', when: '1 h',
+    agent: 'claude', branch: 'tarefa/paginacao-insumos', mem: 0, ports: [], url: null, pr: 'PR #214 · verificações aprovadas',
+    lines: [
+      ['user', 'A lista de insumos trava com mais de 2 mil itens. Coloca paginação.'],
+      ['tool', 'Update', 'apps/insumos/views.py'], ['out', '+31 −8'],
+      ['tool', 'Update', 'web/src/app/insumos/lista.component.ts'], ['out', '+55 −4'],
+      ['tool', 'Bash', 'docker compose exec api pytest apps/insumos -q'], ['out', '18 passed in 3.02s'],
+      ['say', 'Paginação de 50 itens por página no backend e na tela. Abri o PR #214.'],
+      ['prompt']
+    ],
+    files: [['apps/insumos/views.py', 31, 8], ['web/src/app/insumos/lista.component.ts', 55, 4]]
+  },
+  {
+    id: 'deps', title: 'Atualizar dependências', project: 'atlas', state: 'done', status: 'Para revisar · +41 −38', when: '3 h',
+    agent: 'codex', branch: 'tarefa/atualizar-deps', mem: 0, ports: [], url: null,
+    lines: [
+      ['user', 'Atualiza as dependências com correção de segurança.'],
+      ['tool', 'Bash', 'npm audit fix'], ['out', '7 pacotes atualizados'],
+      ['tool', 'Bash', 'npm test'], ['out', '214 passed'],
+      ['say', 'Sete pacotes atualizados, sem mudança de versão principal. Pronto para você revisar.'],
+      ['prompt']
+    ],
+    files: [['package.json', 7, 7], ['package-lock.json', 34, 31]]
+  }
+];
+
+
+const STORE = 'dayshift-proto-v2';
+const REAL_KEYS = ['id', 'title', 'project', 'agent', 'perm', 'branch', 'cwd', 'repo', 'base', 'baseRef', 'sessionId', 'state', 'status', 'changedAt', 'pinned', 'archived', 'removed', 'pr', 'prUrl', 'url', 'files'];
+const stateGroups = [['needs', 'Precisa de você', 'Nada esperando por você.'], ['working', 'Trabalhando', 'Nenhum agente trabalhando.'], ['done', 'Pronto', 'Nada pronto ainda.']];
+const stateOrder = { needs: 0, working: 1, done: 2 };
+/* Cor só do ícone de letra, para projetos sem logo. */
+const swatches = ['#ff453a', '#ff9f0a', '#30d158', '#40c8e0', '#0a84ff', '#bf5af2', '#8e8e93'];
+const mqMid = matchMedia('(max-width: 1080px)');
+const mqSmall = matchMedia('(max-width: 720px)');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const ui = { sel: 'cmv', tab: 'browser', file: 0, filter: null, sidebar: !mqSmall.matches, companion: !mqMid.matches,
+  group: 'state', collapsed: {}, showArchived: false, lastAgent: null, recent: {}, extEditor: null, editing: null, editWhere: null, popKey: null, popProj: null };
+let projects = baseProjects.map(p => ({ ...p }));
+
+/* Personalizações ficam salvas neste navegador. */
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (!s) return;
+    projects = s.projects.map(sp => ({ ...(baseProjects.find(b => b.id === sp.id) || { logo: null, logoSrc: null }), ...sp }));
+    for (const b of baseProjects) if (!projects.some(p => p.id === b.id)) projects.push({ ...b });
+    for (const c of s.created || []) if (!tasks.some(t => t.id === c.id)) tasks.push(newTask(c));
+    // Tarefas reais voltam pausadas: o agente só reabre quando você pedir.
+    for (const r of s.real || []) if (!tasks.some(t => t.id === r.id)) {
+      const live = r.state === 'working' || r.state === 'needs';
+      tasks.push({ ...r, real: true, running: false, mem: 0, ports: [], lines: [], files: r.files || [], state: live ? 'done' : r.state, status: live ? 'Pausada' : r.status });
+    }
+    for (const t of tasks) if (s.tasks && s.tasks[t.id]) Object.assign(t, s.tasks[t.id]);
+    Object.assign(ui, s.ui || {});
+  } catch (e) {}
+}
+function save() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify({
+      projects: projects.map(p => ({ id: p.id, name: p.name, color: p.color, mode: p.mode, custom: p.custom, agent: p.agent, allow: p.allow, perm: p.perm,
+        ...(baseProjects.some(b => b.id === p.id) ? {} : { path: p.path, logo: p.logo, logoSrc: p.logoSrc }) })),
+      tasks: Object.fromEntries(tasks.map(t => [t.id, { title: t.title, project: t.project, pinned: !!t.pinned, archived: !!t.archived }])),
+      real: tasks.filter(t => t.real).map(t => Object.fromEntries(REAL_KEYS.filter(k => t[k] != null).map(k => [k, t[k]]))),
+      created: tasks.filter(t => t.created && !t.real).map(({ id, title, project, agent, branch }) => ({ id, title, project, agent, branch })),
+      ui: { group: ui.group, collapsed: ui.collapsed, showArchived: ui.showArchived, lastAgent: ui.lastAgent, recent: ui.recent, extEditor: ui.extEditor, settings: ui.settings, onboarded: ui.onboarded, shellH: ui.shellH }
+    }));
+  } catch (e) {}
+}
+
+const P = id => projects.find(p => p.id === id) || projects[0];
+/* Agente de uma tarefa nova: o do projeto; senão o último usado; senão o primeiro instalado. */
+const agentFor = pid => { const p = P(pid); return [p.agent, ui.lastAgent].find(a => a && isInstalled(a)) || firstInstalled(); };
+const cur = () => tasks.find(t => t.id === ui.sel) || tasks[0];
+const pending = () => tasks.filter(t => t.state === 'needs' && !t.archived);
+const vt = fn => (document.startViewTransition && !reduce.matches) ? document.startViewTransition(fn) : fn();
+
+function textOn(hex) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  return (.2126 * c[0] + .7152 * c[1] + .0722 * c[2]) > .36 ? '#1d1d1f' : '#fff';
+}
+function projIcon(p, s) {
+  const img = p.mode === 'custom' ? p.custom : p.mode === 'auto' ? p.logo : null;
+  if (img) return `<span class="pic" style="width:${s}px;height:${s}px"><img src="${img}" alt=""></span>`;
+  return `<span class="pic" style="width:${s}px;height:${s}px;font-size:${Math.round(s * .56)}px;background:${p.color};color:${textOn(p.color)}">${esc((p.name.trim()[0] || '?').toUpperCase())}</span>`;
+}
+
+/* Barra lateral */
+const STATE_LABEL = { needs: 'precisa de você', working: 'trabalhando', done: 'pronta' };
+function stateBadge(t) {
+  if (t.state === 'needs') return '<i class="sb sb-needs"></i>';
+  if (t.state === 'working') return '<i class="sb sb-work"><i class="spin"></i></i>';
+  return `<i class="sb sb-done">${icon('check', 9)}</i>`;
+}
+function taskRow(t) {
+  const p = P(t.project);
+  const st = `<span class="av" title="${esc(p.name)} · ${STATE_LABEL[t.state]}">${projIcon(p, 22)}${stateBadge(t)}</span>`;
+  const title = ui.editing === t.id && ui.editWhere === 'side'
+    ? `<input class="t-edit" id="rename" value="${esc(t.title)}" aria-label="Nome da tarefa">`
+    : `<span class="t-title">${esc(t.title)}</span>`;
+  const sub = `<span class="t-sub"><span>${esc(t.status)}</span></span>`;
+  return `<div class="task st-${t.state}${t.archived ? ' archived' : ''}" role="button" tabindex="0" data-act="select" data-id="${t.id}" aria-current="${t.id === ui.sel}" style="view-transition-name:task-${t.id}">
+    ${st}${title}<span class="t-end">${t.pinned ? `<span class="t-pin" title="Fixada">${icon('pin', 13)}</span>` : ''}<span class="t-agent" title="${esc(agentName(t.agent))}">${agentMark(t.agent, 12, true)}</span><span class="t-when num">${esc(whenOf(t))}</span><button class="t-more" data-act="task-menu" data-id="${t.id}" aria-label="Opções de ${esc(t.title)}">${icon('more', 16)}</button></span>
+    ${sub}</div>`;
+}
+const sorted = (list, byState) => list.slice().sort((a, b) => (!!b.pinned - !!a.pinned) || (byState ? stateOrder[a.state] - stateOrder[b.state] : 0));
+function groupHeader(key, labelHTML, n, extra = '') {
+  return `<div class="group-h"><button class="group-t" data-act="collapse" data-k="${key}" aria-expanded="${!ui.collapsed[key]}">${icon('fwd', 12)}<span>${labelHTML}</span>${n == null ? '' : `<span class="num">${n}</span>`}</button>${extra}</div>`;
+}
+function renderSidebar() {
+  let h = '';
+  const vis = tasks.filter(t => !t.archived && (!ui.filter || t.project === ui.filter));
+  if (ui.group === 'state') {
+    for (const [state, label, emptyText] of stateGroups) {
+      const list = sorted(vis.filter(t => t.state === state));
+      h += groupHeader(state, label, list.length, state === 'done' && list.length ? '<button class="group-a" data-act="archive-done">Arquivar</button>' : '');
+      if (ui.collapsed[state]) continue;
+      h += list.length ? list.map(t => taskRow(t)).join('') : `<div class="group-empty">${emptyText}</div>`;
+    }
+  } else {
+    for (const p of projects) {
+      const list = sorted(vis.filter(t => t.project === p.id), true);
+      if (!list.length) continue;
+      h += groupHeader('p:' + p.id, `${projIcon(p, 13)}${esc(p.name)}`, list.length);
+      if (!ui.collapsed['p:' + p.id]) h += list.map(t => taskRow(t)).join('');
+    }
+    if (!vis.length) h += '<div class="group-empty">Nenhuma tarefa aqui.</div>';
+  }
+  if (ui.showArchived) {
+    const arch = tasks.filter(t => t.archived && (!ui.filter || t.project === ui.filter));
+    h += groupHeader('archived', 'Arquivadas', arch.length);
+    if (!ui.collapsed.archived) h += arch.length ? arch.map(t => taskRow(t)).join('') : '<div class="group-empty">Nada arquivado.</div>';
+  }
+  h += groupHeader('projects', 'Projetos', null);
+  if (!ui.collapsed.projects) {
+    for (const p of projects) {
+      const n = tasks.filter(t => t.project === p.id && !t.archived).length;
+      h += `<div class="proj" data-id="${p.id}"><button class="proj-main" data-act="filter" data-id="${p.id}" aria-pressed="${ui.filter === p.id}">${projIcon(p, 18)}<span>${esc(p.name)}</span><span class="num">${n}</span></button><button class="t-more" data-act="proj-edit" data-id="${p.id}" aria-label="Personalizar ${esc(p.name)}">${icon('more', 16)}</button></div>`;
+    }
+    h += `<button class="proj-add" data-act="proj-add">${icon('plus', 14)}<span>Adicionar projeto</span></button>`;
+  }
+  $('side-list').innerHTML = h;
+  renderSideFoot();
+}
+
+function renderSideFoot() {
+  syncAttention();
+  let txt;
+  if (T) {
+    const run = tasks.filter(t => t.running), mb = run.reduce((n, t) => n + (t.mem || 0), 0);
+    txt = run.length ? `${run.length} ${run.length === 1 ? 'agente rodando' : 'agentes rodando'}${mb ? ' · ' + (mb >= 1000 ? (mb / 1000).toFixed(1).replace('.', ',') + ' GB' : mb + ' MB') : ''}` : 'Nenhum agente rodando';
+  } else {
+    const active = tasks.filter(t => t.state !== 'done');
+    const gb = (active.reduce((n, t) => n + t.mem, 0) / 1000).toFixed(1).replace('.', ',');
+    const paused = tasks.filter(t => t.state === 'done' && !t.archived).length;
+    txt = `${active.length} agentes ativos · ${gb} GB${paused ? ` · ${paused} em pausa` : ''}`;
+  }
+  $('side-foot').innerHTML = `${icon('chip', 14)}<span class="num">${txt}</span>${update ? `<button class="upd" data-act="update" title="Instala a versão ${esc(update.version)} e reabre o Dayshift">Atualizar</button>` : ''}`;
+}
+
+/* Terminal */
+function lineHTML(l) {
+  const [k, a, b] = l;
+  if (k === 'user') return `<div class="l user"><span class="pr">&gt;</span>&nbsp;${esc(a)}</div>`;
+  if (k === 'say') return `<div class="l say">●&nbsp;${esc(a)}</div>`;
+  if (k === 'tool') {
+    const arg = ['Read', 'Update', 'Write'].includes(a) ? `<a class="flink" href="#" data-act="open-file" data-f="${esc(b)}" title="Abrir no editor">${esc(b)}</a>` : esc(b);
+    return `<div class="l tool"><span class="b">●</span>&nbsp;<b>${esc(a)}</b>(${arg})</div>`;
+  }
+  if (k === 'out') return `<div class="l out">⎿&nbsp;${esc(a)}</div>`;
+  if (k === 'run') return `<div class="l run"><i class="spin"></i><span>${esc(a)}</span><small>· ${esc(b)}</small></div>`;
+  return '<div class="l prompt"><span class="pr">&gt;</span> <span class="caret"></span></div>';
+}
+const worktree = t => `~/dev/${esc(t.project)}/.worktrees/${esc(t.branch.split('/')[1])}`;
+
+function renderTitleBar() {
+  const t = cur();
+  const n = pending().length, nb = $('next-btn');
+  nb.disabled = !n;
+  nb.innerHTML = n ? `${icon('bell')}<span class="next-label">Próxima pendência</span><span class="badge num">${n}</span><kbd class="hide-sm">⌘J</kbd>` : `${icon('check')}<span class="next-label">Nada pendente</span>`;
+  nb.setAttribute('aria-label', n ? `Ir para a próxima tarefa que precisa de você, ${n} pendentes` : 'Nada pendente');
+  if (!t) { $('title').innerHTML = '<div class="tt" data-tauri-drag-region><b>Dayshift</b></div>'; return; }
+  const p = P(t.project);
+  const title = ui.editing === t.id && ui.editWhere === 'title'
+    ? `<input class="t-edit big" id="rename" value="${esc(t.title)}" aria-label="Nome da tarefa">`
+    : `<b data-act="rename-title" title="Clique duas vezes para renomear">${esc(t.title)}</b>`;
+  $('title').innerHTML = `${projIcon(p, 26)}<div class="tt" data-tauri-drag-region>${title}<span data-tauri-drag-region>${esc(p.name)}${t.branch ? ' · ' + esc(t.branch) : ''} · <span class="tt-agent">${agentMark(t.agent, 12)}${esc(agentName(t.agent))}</span>${isReal(t) && hasPerms(t.agent) ? ` · <button class="tt-mode" data-act="perm-pop" title="${esc(PERMS[t.perm || ''].desc)} Clique para mudar.">${PERMS[t.perm || ''].name}</button>` : ''}</span></div>`;
+}
+function renderStatus() {
+  const t = cur();
+  if (!t) { $('status').innerHTML = ''; return; }
+  const ports = t.ports.map(([port, l]) => `<button class="port" data-act="port" data-p="${port}" title="Abrir no navegador"><i></i>:${port}${l ? ' ' + l : ''}</button>`).join('');
+  const mem = t.real ? (t.running ? (t.mem ? t.mem + ' MB' : '') : t.removed ? 'removida' : 'em pausa') : (t.mem ? t.mem + ' MB' : 'em pausa');
+  const path = t.real ? esc(home(t.cwd)) : worktree(t);
+  $('status').innerHTML = `${t.branch ? `<span>${icon('branch', 14)}${esc(t.branch)}</span>` : ''}<span class="path">${path}</span><span class="grow"></span>${t.real && t.cwd && !t.removed ? `<button class="st-btn" data-act="shell" aria-pressed="${!!t.shellOpen}" title="Terminal na pasta da tarefa (⌃\`)">${shells.has(shId(t)) ? '<i></i>' : ''}${icon('term', 13)}Terminal</button>` : ''}${ports}<span class="num">${mem}</span>`;
+}
+const WELCOME = `<div class="welcome"><span class="glyph">${icon('sun', 22)}</span><b>Nenhuma tarefa ainda</b><p>Uma tarefa é um pedido para o seu agente. O Dayshift cria um worktree e uma branch só para ela e abre o Claude Code ou o Codex lá dentro.</p><div class="row"><button class="btn primary" data-act="new">Nova tarefa <kbd>⌘N</kbd></button><button class="btn" data-act="proj-add">Adicionar projeto</button></div></div>`;
+function renderMain() {
+  renderTitleBar();
+  const t = cur(), tr = $('transcript'), host = $('xterm-host'), slot = $('ask-slot'), real = isReal(t);
+  const swapped = ui.lastMain !== (t && t.id);
+  ui.lastMain = t && t.id;
+  $('win').classList.toggle('win-empty', !t);
+  $('shell-pane').hidden = $('sh-split').hidden = !(real && t.shellOpen);
+  slot.className = real ? 'ask-float' : '';
+  if (swapped && !reduce.matches) { const el = real ? host : tr; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
+  if (!real && T) keepTerms([]);
+  if (!t) { host.hidden = true; tr.hidden = false; tr.innerHTML = WELCOME; slot.innerHTML = ''; renderStatus(); return; }
+  if (real) {
+    tr.hidden = true; host.hidden = false;
+    host.querySelectorAll('.t-over').forEach(n => n.remove());
+    if (t.shellOpen) { $('shell-pane').style.height = (ui.shellH || 220) + 'px'; $('sh-path').textContent = home(t.cwd); }
+    if (!TD) { keepTerms([]); needTerminal().then(() => { if (cur() === t) renderMain(); }).catch(e => toast(String(e))); }
+    else {
+      keepTerms([t.id, ...(t.shellOpen ? [shId(t)] : [])]);
+      mountTerm(t.id, host, t);
+      if (t.shellOpen) mountTerm(shId(t), $('shell-host'), t);
+    }
+    if (!t.running && t.cwd && !t.removed) host.insertAdjacentHTML('beforeend', `<div class="t-over"><span>${t.paused ? 'Pausada para liberar memória' : t.status === 'Agente encerrado' ? 'Agente encerrado' : 'Sessão pausada'}</span><button class="btn primary" data-act="resume">Retomar ${esc(agentName(t.agent))} <kbd>↩</kbd></button></div>`);
+    requestAnimationFrame(fitAll);
+    const fresh = t.ask && !t.ask.shown;
+    slot.innerHTML = t.ask ? realAskHTML(t) : '';
+    if (fresh) { t.ask.shown = true; requestAnimationFrame(() => { const b = $('ask-ok'); if (b) b.focus(); }); }
+    renderStatus();
+    return;
+  }
+  host.hidden = true; tr.hidden = false;
+  const p = P(t.project);
+  tr.innerHTML = `<div class="l out" style="padding-left:0;text-indent:0">${worktree(t)}</div>` + t.lines.map(lineHTML).join('');
+  tr.scrollTop = tr.scrollHeight;
+
+  let a = '';
+  if (t.ask && t.ask.type === 'permission') {
+    a = `<div class="ask" role="group" aria-label="${esc(t.ask.title)}"><div class="ask-h">${esc(t.ask.title)}</div>
+      <code>${esc(t.ask.command)}</code><p>${esc(t.ask.why)}</p>
+      <div class="ask-actions"><button class="btn plain" data-act="deny">Negar</button><span class="grow"></span>
+      <button class="btn" data-act="answer" data-v="sempre">Sempre permitir no ${esc(p.name)}</button>
+      <button class="btn primary" data-act="answer" data-v="uma vez">Permitir <kbd>↩</kbd></button></div></div>`;
+  } else if (t.ask) {
+    a = `<div class="ask" role="group" aria-label="${esc(t.ask.title)}"><div class="ask-h">${esc(t.ask.title)}</div>
+      <p class="q">${esc(t.ask.text)}</p>
+      <div class="ask-actions"><input class="ask-input" id="ask-input" placeholder="Outra resposta" aria-label="Outra resposta">
+      ${t.ask.options.map((o, i) => `<button class="btn${i === t.ask.options.length - 1 ? ' primary' : ''}" data-act="answer" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
+  }
+  $('ask-slot').innerHTML = a;
+
+  renderStatus();
+}
+
+/* Painel de apoio */
+function browserHTML(t) {
+  const bar = `<div class="b-bar"><button class="ib" aria-label="Voltar" ${t.url ? '' : 'disabled'}>${icon('back')}</button><button class="ib" aria-label="Avançar" disabled>${icon('fwd')}</button><button class="ib" aria-label="Recarregar">${icon('reload')}</button>
+    <div class="b-addr">${icon('globe', 14)}<span class="url">${t.url ? esc(t.url) : 'Digite um endereço'}</span><span class="b-chip" title="Cookies do navegador padrão sincronizados há 4 min"><i></i>Sessão do Chrome</span></div></div>`;
+  let view;
+  if (!t.url) {
+    const btns = t.ports.map(([port, l]) => `<button class="btn" data-act="port" data-p="${port}">Abrir :${port} ${l}</button>`).join('');
+    view = `<div class="empty"><span class="glyph">${icon('globe', 22)}</span><b>Nenhuma página aberta</b><p>${t.ports.length ? 'As portas desta tarefa já estão no ar.' : 'Quando o agente subir um servidor, a porta aparece aqui.'}</p><div class="row">${btns}</div></div>`;
+  } else if (t.page === 'cmv' && t.url.startsWith('localhost:3000')) {
+    const rows = [['Carnes', '24.180,00', '612,40', '24.792,40'], ['Hortifruti', '8.940,00', '318,20', '9.258,20'], ['Bebidas', '11.260,00', '204,00', '11.464,00'], ['Laticínios', '6.730,00', '171,60', '6.901,60'], ['Secos e mercearia', '5.410,00', '96,80', '5.506,80']];
+    view = `<div class="page"><h1>CMV de novembro de 2026</h1><p class="sum">Receita <b>R$ 181.000,00</b> · CMV <b>R$ 57.923,00</b> · <b>32,0%</b> da receita</p>
+      <table><thead><tr><th>Categoria</th><th>Compras</th><th>Frete rateado</th><th>CMV</th></tr></thead><tbody>
+      ${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}
+      <tr class="total${t.cursor ? ' hl' : ''}" id="cmv-total"><td>Total</td><td>56.520,00</td><td>1.403,00</td><td>57.923,00</td></tr></tbody></table></div>
+      ${t.cursor ? `<div class="agent-cursor" id="agent-cursor"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v15l4.2-3.8 2.7 6 2.6-1.2-2.7-5.9 5.7-.4Z" fill="#0071e3" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><span>${esc(agentName(t.agent))}</span></div>` : ''}`;
+  } else {
+    view = `<div class="empty"><b>${esc(t.url)}</b><p>Esta página fica fora do protótipo. No app, ela abre aqui com a sessão do seu navegador.</p></div>`;
+  }
+  return bar + `<div class="b-view" id="b-view">${view}</div>`;
+}
+
+function diffHTML(t) {
+  if (!t.files.length) return '<div class="empty"><span class="glyph">' + icon('branch', 22) + '</span><b>Nenhuma alteração ainda</b><p>Os arquivos editados pelo agente aparecem aqui, prontos para revisar.</p></div>';
+  const files = t.files.map(([f, a, d], i) => `<button class="d-file" data-act="file" data-i="${i}" aria-current="${i === ui.file}"><span>${esc(f)}</span><span class="add num">+${a}</span><span class="del num">−${d}</span></button>`).join('');
+  const hunk = t.hunk && ui.file === 0
+    ? t.hunk.map(([k, n, s]) => k === 'hd' ? `<div class="d-line hd">${esc(n)}</div>` : `<div class="d-line ${k}"><span class="n num">${n}</span><span class="s">${k === 'add' ? '+' : k === 'del' ? '−' : ''}</span><span>${esc(s)}</span></div>`).join('')
+    : '<div class="empty"><p>O conteúdo deste arquivo fica fora do protótipo.</p></div>';
+  return `<div class="d-files">${files}</div><div class="d-hunk">${hunk}</div>`;
+}
+
+/* Editor: abas de arquivo por tarefa sobre o CodeMirror 6 (app/vendor/editor.js, gerado por npm run vendor). */
+const T = window.__TAURI__;
+let EDS = window.DayshiftEditor;
+const projRoot = t => (t.real && t.cwd) || P(t.project).path;
+function rememberRecent(pid, path) {
+  const r = (ui.recent[pid] || []).filter(x => x !== path); r.unshift(path); ui.recent[pid] = r.slice(0, 12); save();
+}
+let ed = null;
+function editor() {
+  if (ed || !EDS) return ed;
+  const host = document.createElement('div'); host.className = 'ed-cm';
+  ed = EDS.createEditor(host, {
+    onDirty: (key, dirty) => { const f = fileByKey(key); if (f && f.dirty !== dirty) { f.dirty = dirty; f.closing = false; paintEdChrome(); } },
+    onSave: () => saveFile()
+  });
+  ed.host = host;
+  return ed;
+}
+const fkey = (t, f) => t.id + ':' + f.path;
+const activeFile = t => (t.tabs || []).find(f => f.path === t.active) || null;
+function fileByKey(key) { const t = cur(); return (t.tabs || []).find(f => fkey(t, f) === key); }
+const isMd = path => /\.(md|markdown)$/i.test(path);
+const baseName = path => path.split('/').pop();
+
+/* Editores externos: no app vêm do sistema; no navegador o protótipo finge Cursor e VS Code. */
+let extEditors = T ? [] : [{ id: 'cursor', name: 'Cursor' }, { id: 'vscode', name: 'Visual Studio Code' }];
+const extEditor = () => extEditors.find(e => e.id === ui.extEditor) || extEditors[0] || null;
+const shortEd = name => name === 'Visual Studio Code' ? 'VS Code' : name;
+
+async function openFile(path, at) {
+  const t = cur();
+  if (!t) { toast('Crie ou abra uma tarefa para abrir arquivos.'); return; }
+  const root = projRoot(t);
+  rememberRecent(t.project, path);
+  ui.tab = 'editor'; ui.companion = true;
+  t.tabs = t.tabs || [];
+  let f = t.tabs.find(x => x.path === path);
+  if (f && !f.error) {
+    t.active = path; if (at) f.reveal = at;
+    render(); return;
+  }
+  if (!f) { f = { path }; t.tabs.push(f); }
+  t.active = path;
+  Object.assign(f, { start: 1, loading: false, error: null, dirty: false, reveal: at || null, preview: false });
+  if (T && root) {
+    f.loading = true; render();
+    try {
+      const [text, changes] = await Promise.all([
+        T.core.invoke('read_text_file', { root, rel: path }),
+        T.core.invoke('file_changes', { root, rel: path }).catch(() => [])
+      ]);
+      Object.assign(f, { text, changes, loading: false });
+    } catch (e) { Object.assign(f, { loading: false, error: String(e) }); }
+    if (cur() === t && ui.tab === 'editor') renderCompanion();
+    return;
+  }
+  if (FILES[path]) Object.assign(f, FILES[path]);
+  render();
+}
+function closeTab(path, force) {
+  const t = cur(), i = (t.tabs || []).findIndex(f => f.path === path);
+  if (i < 0) return;
+  const f = t.tabs[i];
+  if (f.dirty && !force) { t.active = path; f.closing = true; renderCompanion(); return; }
+  if (ed) ed.close(fkey(t, f));
+  t.tabs.splice(i, 1);
+  if (t.active === path) t.active = (t.tabs[i] || t.tabs[i - 1] || {}).path || null;
+  renderCompanion();
+}
+async function saveFile(then) {
+  const t = cur(), f = activeFile(t);
+  if (!f || !f.dirty || !ed) return;
+  const key = fkey(t, f), text = ed.text(key);
+  if (T && projRoot(t)) {
+    try { await T.core.invoke('write_text_file', { root: projRoot(t), rel: f.path, text }); }
+    catch (e) { f.note = 'Não salvou: ' + e; paintEdChrome(); return; }
+    T.core.invoke('file_changes', { root: projRoot(t), rel: f.path }).then(c => { f.changes = c; paintEdChrome(); }).catch(() => {});
+  }
+  f.text = text; ed.markSaved(key); f.dirty = false; f.closing = false; f.note = 'Salvo';
+  paintEdChrome();
+  setTimeout(() => { if (f.note === 'Salvo') { f.note = ''; paintEdChrome(); } }, 1600);
+  if (then) then();
+}
+async function openExternal(id) {
+  const t = cur(), f = activeFile(t), e = extEditors.find(x => x.id === id) || extEditor();
+  if (!f || !e) return;
+  ui.extEditor = e.id; save();
+  const line = ed && !f.preview && ed.has(fkey(t, f)) ? ed.currentLine() + (f.start || 1) - 1 : 1;
+  if (T && projRoot(t)) {
+    try { await T.core.invoke('open_external', { root: projRoot(t), rel: f.path, editor: e.id, line }); f.note = ''; }
+    catch (err) { f.note = String(err); }
+  } else f.note = `No app, abre no ${shortEd(e.name)} na linha ${line}.`;
+  paintEdChrome();
+}
+function changeCount(f) { return (f.changes || []).length; }
+
+function edTabsHTML(t) {
+  return `<div class="ed-tabs" role="tablist" aria-label="Arquivos abertos">${(t.tabs || []).map(x => {
+    const n = baseName(x.path), on = x.path === t.active;
+    return `<div class="ed-tab" role="presentation" aria-current="${on}" title="${esc(x.path)}"><button role="tab" aria-selected="${on}" data-act="ed-tab" data-f="${esc(x.path)}">${esc(n)}</button><button class="ed-x${x.dirty ? ' dirty' : ''}" data-act="ed-close" data-f="${esc(x.path)}" aria-label="Fechar ${esc(n)}">${icon('close', 12)}</button></div>`;
+  }).join('')}<button class="ib ed-add" data-act="quick-open" title="Abrir arquivo ⌘P" aria-label="Abrir arquivo">${icon('plus', 14)}</button></div>`;
+}
+function edBarHTML(t, f) {
+  const n = baseName(f.path), dir = f.path.slice(0, -n.length).replace(/\/$/, '');
+  if (f.closing) return `<span class="ed-ask">Salvar as alterações em <b>${esc(n)}</b>?</span><span class="grow"></span>
+    <button class="btn plain danger" data-act="ed-discard">Não salvar</button><button class="btn" data-act="ed-keep">Cancelar</button><button class="btn primary" data-act="ed-save-close">Salvar</button>`;
+  const ready = f.text != null && !f.loading && !f.error;
+  const e = extEditor(), nc = changeCount(f);
+  const state = f.note ? `<span class="ed-state">${esc(f.note)}</span>` : f.dirty ? '<span class="ed-state edited">Editado</span>'
+    : nc ? `<span class="ed-state agent" title="Linhas marcadas na margem">${nc} ${nc === 1 ? 'trecho mudou' : 'trechos mudaram'}</span>` : '';
+  return `<span class="ed-name" title="${esc(f.path)}">${dir ? `<span>${esc(dir)}/</span>` : ''}<b>${esc(n)}</b></span>${state}
+    ${ready && isMd(f.path) ? `<div class="seg ed-mode" role="group" aria-label="Modo"><button data-act="ed-preview" data-v="0" aria-pressed="${!f.preview}">Editar</button><button data-act="ed-preview" data-v="1" aria-pressed="${!!f.preview}">Prévia</button></div>` : ''}
+    ${ready && !f.preview ? `<button class="ib" data-act="ed-find" title="Buscar no arquivo ⌘F" aria-label="Buscar no arquivo">${icon('search', 15)}</button><button class="ib" data-act="ed-line" title="Ir para a linha ⌘L" aria-label="Ir para a linha">${icon('hash', 15)}</button>` : ''}
+    ${ready && e ? `<button class="ib" data-act="ed-external" title="Abrir no ${esc(e.name)} ⌥⌘O" aria-label="Abrir no ${esc(e.name)}">${icon('external', 15)}</button>` : ''}
+    ${ready ? `<button class="btn" data-act="save-file" ${f.dirty ? '' : 'disabled'}>Salvar <kbd>⌘S</kbd></button>` : ''}`;
+}
+function editorHTML(t) {
+  const f = activeFile(t);
+  if (!f) return '<div class="empty"><b>Nenhum arquivo aberto</b><p>Abra qualquer arquivo do projeto com ⌘P, busque em todos com ⇧⌘F, ou clique num caminho no terminal.</p><div class="row"><button class="btn" data-act="quick-open">Abrir arquivo <kbd>⌘P</kbd></button><button class="btn" data-act="grep-open">Buscar no projeto <kbd>⇧⌘F</kbd></button></div></div>';
+  return edTabsHTML(t) + `<div class="ed-bar" id="ed-bar">${edBarHTML(t, f)}</div><div class="ed-body" id="ed-body"></div>`;
+}
+function paintEdChrome() {
+  const t = cur(), f = activeFile(t), bar = $('ed-bar');
+  if (!bar || !f) return;
+  bar.innerHTML = edBarHTML(t, f);
+  const tabs = document.querySelector('.ed-tabs');
+  if (tabs) tabs.outerHTML = edTabsHTML(t);
+}
+function mountEditor() {
+  const t = cur(), f = activeFile(t), body = $('ed-body');
+  if (!body || !f) return;
+  if (f.loading) { body.innerHTML = '<div class="empty"><p>Abrindo…</p></div>'; return; }
+  if (f.error) { body.innerHTML = `<div class="empty"><b>Não deu para abrir</b><p>${esc(f.error)}</p></div>`; return; }
+  if (f.text == null) { body.innerHTML = '<div class="empty"><p>O conteúdo deste arquivo fica fora do protótipo. No app, ele abre do disco.</p></div>'; return; }
+  if (!EDS) {
+    body.innerHTML = '<div class="empty"><p>Abrindo…</p></div>';
+    needEditor().then(() => { if (ui.tab === 'editor') mountEditor(); })
+      .catch(() => { body.innerHTML = '<div class="empty"><p>O editor não carregou. Rode <code>npm run vendor</code>.</p></div>'; });
+    return;
+  }
+  const e = editor(), key = fkey(t, f);
+  if (!e) { body.innerHTML = '<div class="empty"><p>O editor não carregou. Rode <code>npm run vendor</code>.</p></div>'; return; }
+  if (f.preview) {
+    body.innerHTML = `<article class="md-prev">${EDS.renderMarkdown(e.has(key) ? e.text(key) : f.text)}</article>`;
+    return;
+  }
+  body.appendChild(e.host);
+  e.show(key, f);
+  if (f.reveal) { const r = f.reveal; f.reveal = null; requestAnimationFrame(() => e.reveal(r.line - (f.start || 1) + 1, r.col || 0, (r.col || 0) + (r.len || 0))); }
+}
+
+/* Busca no projeto (⇧⌘F). No app, ripgrep embutido no Rust; no navegador, nos arquivos de exemplo. */
+const grepState = { q: '', case: false, regex: false, hits: [], truncated: false, error: '', busy: false, seq: 0 };
+let grepTimer = 0;
+function runGrep() {
+  clearTimeout(grepTimer);
+  const q = palq.value, seq = ++grepState.seq, pid = curPid(), root = cur() ? projRoot(cur()) : P(pid).path;
+  grepState.q = q; grepState.error = '';
+  if (!q.trim()) { grepState.hits = []; grepState.truncated = false; renderGrep(); return; }
+  grepTimer = setTimeout(async () => {
+    let res;
+    if (T && root) {
+      grepState.busy = true; renderGrep();
+      try { res = await T.core.invoke('search_project', { root, query: q, caseSensitive: grepState.case, regex: grepState.regex }); }
+      catch (e) { res = { hits: [], truncated: false }; grepState.error = String(e); }
+    } else res = grepSample(q);
+    if (seq !== grepState.seq) return;
+    grepState.busy = false; grepState.hits = res.hits; grepState.truncated = res.truncated;
+    palState.idx = 0; renderGrep();
+  }, T ? 140 : 0);
+}
+function grepSample(q) {
+  let re;
+  try { re = new RegExp(grepState.regex ? q : q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), grepState.case ? 'g' : 'gi'); }
+  catch (e) { grepState.error = 'expressão inválida'; return { hits: [], truncated: false }; }
+  const hits = [];
+  for (const [path, f] of Object.entries(FILES)) f.text.split('\n').forEach((text, i) => {
+    const ranges = [...text.matchAll(re)].filter(m => m[0]).map(m => [m.index, m.index + m[0].length]);
+    if (ranges.length) hits.push({ path, line: i + (f.start || 1), col: ranges[0][0], len: ranges[0][1] - ranges[0][0], text, ranges });
+  });
+  return { hits, truncated: false };
+}
+function markRanges(text, ranges) {
+  let out = '', i = 0;
+  for (const [a, b] of ranges) { out += esc(text.slice(i, a)) + `<mark>${esc(text.slice(a, b))}</mark>`; i = b; }
+  return out + esc(text.slice(i));
+}
+function renderGrep() {
+  $('pal-new').hidden = false; $('pal-list').hidden = false;
+  $('pal-new').className = 'pal-new pal-grep';
+  const files = new Set(grepState.hits.map(h => h.path)).size, n = grepState.hits.length;
+  $('pal-new').innerHTML = `<div class="seg" role="group" aria-label="Opções da busca">
+      <button data-act="grep-opt" data-v="case" aria-pressed="${grepState.case}" title="Diferenciar maiúsculas">Aa</button>
+      <button data-act="grep-opt" data-v="regex" aria-pressed="${grepState.regex}" title="Expressão regular">.*</button></div>
+    <span class="pal-hint">${grepState.error ? esc(grepState.error) : grepState.busy ? 'Buscando…' : grepState.q.trim() ? (n ? `${n}${grepState.truncated ? '+' : ''} ${n === 1 ? 'resultado' : 'resultados'} em ${files} ${files === 1 ? 'arquivo' : 'arquivos'}` : 'Nada encontrado') : 'Busca em todos os arquivos do projeto, sem os que o .gitignore esconde.'}</span>`;
+  palState.items = grepState.hits.map(h => ({ run: () => openFile(h.path, { line: h.line, col: h.col, len: h.len }) }));
+  palState.idx = Math.min(palState.idx, Math.max(n - 1, 0));
+  let h = '', last = null;
+  grepState.hits.forEach((x, i) => {
+    if (x.path !== last) { last = x.path; const nm = baseName(x.path), dir = x.path.slice(0, -nm.length).replace(/\/$/, ''); h += `<div class="pal-sec grep-file">${icon('file', 13)}<b>${esc(nm)}</b><span>${esc(dir)}</span></div>`; }
+    h += `<button class="pal-item grep-hit" role="option" data-act="pal-run" data-i="${i}" aria-selected="${i === palState.idx}"><small class="num">${x.line}</small><span class="gl">${markRanges(x.text, x.ranges)}</span></button>`;
+  });
+  $('pal-list').innerHTML = h;
+  const selEl = $('pal-list').querySelector('[aria-selected="true"]');
+  if (selEl) selEl.scrollIntoView({ block: 'nearest' });
+}
+
+/* Tarefas de verdade (só no app): terminal com o agente, worktree, estado pelos ganchos, navegador embutido. */
+let TD = window.DayshiftTerminal;
+const terms = new Map();
+const isReal = t => !!(t && t.real);
+const curPid = () => (cur() || {}).project || ui.filter || (projects[0] || {}).id;
+const home = s => String(s || '').replace(/^\/Users\/[^/]+/, '~');
+const firstLine = s => String(s || '').trim().split('\n')[0].slice(0, 90);
+
+function relWhen(ms) {
+  if (!ms) return '';
+  const m = Math.floor((Date.now() - ms) / 60000);
+  return m < 1 ? 'agora' : m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h' : Math.floor(m / 1440) + ' d';
+}
+const whenOf = t => t.real ? (t.state === 'working' ? '' : relWhen(t.changedAt)) : t.when;
+
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 5200);
+}
+
+function termTheme() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg-term').trim();
+  return dark ? {
+    background: bg, foreground: '#e5e5ea', cursor: '#e5e5ea', cursorAccent: bg, selectionBackground: 'rgba(90, 150, 255, .35)',
+    black: '#48484a', red: '#ff6f66', green: '#3ddc68', yellow: '#ffd60a', blue: '#57a9ff', magenta: '#ff7ab2', cyan: '#5dd8ff', white: '#d1d1d6',
+    brightBlack: '#8e8e93', brightRed: '#ff8a82', brightGreen: '#5fe384', brightYellow: '#ffe066', brightBlue: '#7dbdff', brightMagenta: '#ff9ccb', brightCyan: '#8ce4ff', brightWhite: '#ffffff'
+  } : {
+    background: bg, foreground: '#1d1d1f', cursor: '#1d1d1f', cursorAccent: bg, selectionBackground: 'rgba(0, 100, 220, .22)',
+    black: '#1d1d1f', red: '#c9241c', green: '#1d7a34', yellow: '#a85400', blue: '#0064d6', magenta: '#ad3da4', cyan: '#0b6a86', white: '#6e6e73',
+    brightBlack: '#6e6e73', brightRed: '#e0352b', brightGreen: '#248a3d', brightYellow: '#b25000', brightBlue: '#0071e3', brightMagenta: '#bf4fb6', brightCyan: '#0e7c9c', brightWhite: '#3a3a3c'
+  };
+}
+function retheme() { for (const x of terms.values()) x.term.options.theme = termTheme(); }
+
+/* Terminais na tela: só os da tarefa aberta existem. A saída das outras fica guardada no lado nativo
+   e é redesenhada quando você volta para elas, então dez tarefas pesam quase o mesmo que uma. */
+const loadingScripts = {};
+function needScript(src, global) {
+  if (window[global]) return Promise.resolve(window[global]);
+  return loadingScripts[src] || (loadingScripts[src] = new Promise((ok, fail) => {
+    const s = document.createElement('script'); s.src = src;
+    s.onload = () => ok(window[global]);
+    s.onerror = () => { delete loadingScripts[src]; fail(new Error('Não carregou ' + src)); };
+    document.head.appendChild(s);
+  }));
+}
+const needTerminal = () => needScript('vendor/terminal.js', 'DayshiftTerminal').then(m => (TD = m));
+const needEditor = () => needScript('vendor/editor.js', 'DayshiftEditor').then(m => (EDS = m));
+
+const settings = () => (ui.settings = { notify: true, pauseAfter: 30, font: 12.5, ...(ui.settings || {}) });
+const shId = t => t.id + '~sh';
+const shells = new Set();
+const ptyLive = id => id.endsWith('~sh') ? shells.has(id) : !!(tasks.find(t => t.id === id) || {}).running;
+
+function mountTerm(id, host, t) {
+  let x = terms.get(id);
+  if (x) { if (x.el.parentNode !== host) host.prepend(x.el); return x; }
+  const el = document.createElement('div'); el.className = 'xt';
+  host.prepend(el);
+  const made = TD.createTerminal({ theme: termTheme(), fontSize: settings().font, onLink: uri => { t.url = uri; ui.tab = 'browser'; ui.companion = true; render(); } });
+  made.open(el);
+  x = { ...made, el, id, size: '' };
+  terms.set(id, x);
+  const isAgent = id === t.id;
+  made.term.onData(d => {
+    if (!ptyLive(id)) { if (isAgent && d === '\r' && t.cwd && !t.removed) resumeTask(t); return; }
+    T.core.invoke('pty_write', { id, data: d }).catch(() => {});
+    // Sem ganchos de início (Codex, Gemini…): Enter no terminal quer dizer que o agente voltou a trabalhar.
+    if (isAgent && t.agent !== 'claude' && d.includes('\r') && t.state !== 'working') setState(t, 'working', 'Trabalhando');
+  });
+  made.term.onBinary(d => ptyLive(id) && T.core.invoke('pty_write', { id, data: d }).catch(() => {}));
+  const chan = new T.core.Channel();
+  chan.onmessage = data => { if (terms.get(id) === x) x.term.write(data instanceof Uint8Array ? data : new Uint8Array(data)); };
+  T.core.invoke('pty_attach', { id, onData: chan }).then(live => {
+    if (!live || terms.get(id) !== x) return;
+    // Pede ao programa que se redesenhe inteiro no tamanho desta tela.
+    requestAnimationFrame(() => {
+      fitTerm(id);
+      const { cols, rows } = x.term;
+      T.core.invoke('pty_resize', { id, cols, rows: Math.max(5, rows - 1) })
+        .then(() => T.core.invoke('pty_resize', { id, cols, rows })).catch(() => {});
+    });
+  }).catch(() => {});
+  return x;
+}
+function unmountTerm(id) {
+  const x = terms.get(id);
+  if (!x) return;
+  terms.delete(id);
+  T.core.invoke('pty_detach', { id }).catch(() => {});
+  x.term.dispose(); x.el.remove();
+}
+function keepTerms(ids) { for (const id of [...terms.keys()]) if (!ids.includes(id)) unmountTerm(id); }
+function fitTerm(id) {
+  const x = terms.get(id);
+  if (!x || !x.el.isConnected || !x.el.clientWidth) return;
+  try { x.fit.fit(); } catch (e) { return; }
+  const size = x.term.cols + 'x' + x.term.rows;
+  if (ptyLive(id) && size !== x.size) { x.size = size; T.core.invoke('pty_resize', { id, cols: x.term.cols, rows: x.term.rows }).catch(() => {}); }
+}
+const fitAll = () => { for (const id of terms.keys()) fitTerm(id); };
+
+function setState(t, state, status) {
+  const was = t.state;
+  t.state = state; if (status != null) t.status = status;
+  if (state !== was) t.changedAt = Date.now();
+  if (state !== was && state !== 'working') notify(t);
+  save();
+  if (state !== was) renderSidebar(); else { const row = document.querySelector(`.task[data-id="${t.id}"] .t-sub span`); if (row) row.textContent = t.status; }
+  if (cur() === t) { renderTitleBar(); renderStatus(); }
+}
+function notify(t) {
+  if (!T || !T.notification || !settings().notify || (document.hasFocus() && cur() === t)) return;
+  const body = t.state === 'needs' ? t.status : 'Terminou. ' + t.status;
+  T.notification.isPermissionGranted().then(ok => ok || T.notification.requestPermission().then(r => r === 'granted'))
+    .then(ok => ok && T.notification.sendNotification({ title: t.title, body })).catch(() => {});
+}
+
+const TOOL_VERB = { Read: 'Lendo', Edit: 'Editando', MultiEdit: 'Editando', Write: 'Escrevendo', NotebookEdit: 'Editando' };
+function toolStatus(name, input) {
+  input = input || {};
+  if (TOOL_VERB[name] && (input.file_path || input.notebook_path)) return `${TOOL_VERB[name]} ${baseName(input.file_path || input.notebook_path)}`;
+  if (name === 'Bash') return 'Rodando ' + firstLine(input.command).slice(0, 60);
+  if (name === 'Grep' || name === 'Glob') return 'Buscando no código';
+  if (name === 'WebFetch' || name === 'WebSearch') return 'Pesquisando na web';
+  if (name === 'Task' || name === 'Agent') return 'Rodando um subagente';
+  if (name === 'TodoWrite') return 'Organizando os passos';
+  return name ? 'Usando ' + name : 'Trabalhando';
+}
+function onHook({ task, src, payload: d, req }) {
+  const t = tasks.find(x => x.id === task);
+  if (!t || !d || typeof d !== 'object') return;
+  if (src === 'codex') {
+    if (d['thread-id']) t.sessionId = d['thread-id'];
+    setState(t, 'done', firstLine(d['last-assistant-message']) || 'Sua vez');
+    refreshDiff(t);
+    return;
+  }
+  if (d.session_id) t.sessionId = d.session_id;
+  if (d.hook_event_name === 'PermissionRequest') { if (req) onPermission(t, d, req); return; }
+  if (t.ask && t.ask.real && /^(UserPromptSubmit|Stop|SessionStart)$/.test(d.hook_event_name)) { t.ask = null; if (cur() === t) renderMain(); }
+  switch (d.hook_event_name) {
+    case 'UserPromptSubmit': setState(t, 'working', 'Pensando'); break;
+    case 'PreToolUse': setState(t, 'working', toolStatus(d.tool_name, d.tool_input)); break;
+    case 'PostToolUse': if (/Edit|Write/.test(d.tool_name || '')) refreshDiffSoon(t); break;
+    case 'Notification':
+      if (t.ask) break;
+      if (/permission/i.test(d.message || '')) setState(t, 'needs', 'Quer permissão' + ((d.message.match(/use (\w+)/) || [])[1] ? ' para ' + d.message.match(/use (\w+)/)[1] : ''));
+      else if (t.state !== 'done') setState(t, 'needs', 'Esperando você');
+      break;
+    case 'Stop': setState(t, 'done', 'Sua vez'); refreshDiff(t); break;
+    default: save();
+  }
+}
+
+async function startTask(t, { prompt, resume } = {}) {
+  t.running = true; t.paused = false; t.pausing = false;
+  const old = terms.get(t.id);
+  if (old && resume) old.term.reset();
+  setState(t, 'working', resume ? 'Retomando a sessão' : `Iniciando ${agentName(t.agent)}`);
+  if (cur() === t) renderMain();
+  const x = terms.get(t.id);
+  if (x) fitTerm(t.id);
+  try {
+    await T.core.invoke('pty_spawn', { args: { id: t.id, cwd: t.cwd, agent: t.agent, prompt: prompt || null, resume: resume || null, perm: t.perm || null, cols: x ? x.term.cols : 120, rows: x ? x.term.rows : 32 } });
+    if (x) { x.size = x.term.cols + 'x' + x.term.rows; if (cur() === t) x.term.focus(); }
+  } catch (e) {
+    t.running = false;
+    if (x) x.term.write(`\r\n\x1b[31m${e}\x1b[0m\r\n`); else toast(String(e));
+    setState(t, 'done', 'Não iniciou');
+    if (cur() === t) renderMain();
+  }
+}
+function resumeTask(t) { if (!t.running) startTask(t, { resume: t.sessionId || 'last' }); }
+function stopTask(t) { if (t.running) T.core.invoke('pty_kill', { id: t.id }).catch(() => {}); }
+
+/* Terminal comum da tarefa (⌃`), na pasta dela, embaixo do agente. Continua rodando quando fechado. */
+function toggleShell(t) {
+  if (!isReal(t) || !t.cwd || t.removed) { toast('O terminal abre na pasta de uma tarefa.'); return; }
+  t.shellOpen = !t.shellOpen;
+  const id = shId(t);
+  if (t.shellOpen && !shells.has(id)) {
+    shells.add(id);
+    T.core.invoke('pty_spawn', { args: { id, cwd: t.cwd, agent: 'shell', prompt: null, resume: null, cols: 100, rows: 12 } })
+      .catch(e => { shells.delete(id); toast(String(e)); });
+  }
+  renderMain();
+  requestAnimationFrame(() => { const x = terms.get(t.shellOpen ? id : t.id); if (x) x.term.focus(); });
+}
+
+function permPop(t, place) {
+  if (!isReal(t)) return;
+  openPop('perm', `<div class="menu-label">Modo de permissão</div>${PERM_ORDER.map(m => `<button class="menu-item perm-item" data-act="set-perm" data-id="${t.id}" data-v="${m}" aria-checked="${(t.perm || '') === m}"><span class="pm-check">${(t.perm || '') === m ? icon('check', 14) : ''}</span><span class="pm-t"><b>${PERMS[m].name}</b><small>${esc(PERMS[m].desc)}</small></span></button>`).join('')}
+    ${t.running ? '<p class="pm-note">Mudar reabre o agente na mesma conversa.</p>' : ''}`, 'menu perm-menu', place);
+}
+function setPerm(t, m) {
+  if (!isReal(t) || (t.perm || '') === m) return;
+  t.perm = m; P(t.project).perm = m; save();
+  renderTitleBar();
+  if (t.running) { t.restart = true; stopTask(t); toast(`Reabrindo o ${agentName(t.agent)} em “${PERMS[m].name}”, na mesma conversa.`); }
+}
+
+/* Pedidos de permissão do Claude Code respondidos aqui, com botões. O gancho fica esperando a resposta. */
+const permRules = sugg => (sugg || []).filter(s => s.type === 'addRules' && s.behavior === 'allow')
+  .flatMap(s => (s.rules || []).map(r => r.toolName + (r.ruleContent ? `(${r.ruleContent})` : '')));
+function askFor(t, d, req) {
+  const name = d.tool_name || '', inp = d.tool_input || {}, ag = agentName(t.agent);
+  let title, code = '', why = inp.description || '';
+  if (name === 'Bash') { title = `${ag} quer rodar um comando`; code = inp.command || ''; }
+  else if (/^(Edit|MultiEdit|Write|NotebookEdit)$/.test(name)) {
+    const f = inp.file_path || inp.notebook_path || '';
+    title = `${ag} quer ${name === 'Write' ? 'escrever' : 'editar'} ${baseName(f)}`; code = home(f);
+  } else if (name === 'WebFetch') { title = `${ag} quer abrir uma página`; code = inp.url || ''; why = firstLine(inp.prompt); }
+  else if (name.startsWith('mcp__')) { const [, srv, tool] = name.split('__'); title = `${ag} quer usar ${tool} (${srv})`; code = JSON.stringify(inp, null, 1).slice(0, 600); }
+  else { title = `${ag} quer usar ${name}`; code = JSON.stringify(inp, null, 1).slice(0, 600); }
+  const sugg = d.permission_suggestions || [];
+  return { type: 'permission', real: true, req, title, command: code, why, sugg, rules: permRules(sugg),
+    edits: sugg.some(s => s.type === 'setMode' && s.mode === 'acceptEdits') };
+}
+const hookReply = (req, decision) => T.core.invoke('hook_answer', { req,
+  body: decision ? JSON.stringify({ hookSpecificOutput: { hookEventName: 'PermissionRequest', decision } }) : '' });
+function onPermission(t, d, req) {
+  const p = P(t.project), rules = permRules(d.permission_suggestions);
+  if (rules.length && rules.every(r => (p.allow || []).includes(r))) {
+    hookReply(req, { behavior: 'allow' }).catch(() => {});
+    setState(t, 'working', toolStatus(d.tool_name, d.tool_input));
+    return;
+  }
+  t.ask = askFor(t, d, req);
+  setState(t, 'needs', 'Q' + t.ask.title.slice(agentName(t.agent).length + 2));
+  if (cur() === t) renderMain();
+}
+async function answerPermission(t, kind) {
+  const a = t.ask;
+  if (!a || !a.real) return;
+  t.ask = null;
+  let decision = null;
+  if (kind === 'once') decision = { behavior: 'allow' };
+  else if (kind === 'always') {
+    decision = { behavior: 'allow', updatedPermissions: a.sugg };
+    if (a.rules.length) { const p = P(t.project); p.allow = [...new Set([...(p.allow || []), ...a.rules])]; }
+  } else if (kind === 'deny') decision = { behavior: 'deny', message: 'O usuário negou pelo Dayshift. Pergunte como ele quer seguir.' };
+  const ok = await hookReply(a.req, decision).catch(() => false);
+  if (!ok && kind !== 'terminal') toast('Esse pedido já tinha expirado. Responda no terminal.');
+  if (kind === 'terminal' || !ok) setState(t, 'needs', 'Responda no terminal');
+  else setState(t, 'working', kind === 'deny' ? 'Negado, esperando o agente' : 'Continuando');
+  save();
+  if (cur() === t) { renderMain(); const x = terms.get(t.id); if (x) x.term.focus(); }
+}
+function realAskHTML(t) {
+  const a = t.ask, p = P(t.project);
+  const second = a.rules.length ? `<button class="btn" data-act="answer" data-v="sempre" title="${esc(a.rules.join(', '))}">Sempre permitir no ${esc(p.name)}</button>`
+    : a.edits ? '<button class="btn" data-act="answer" data-v="sempre">Permitir edições nesta sessão</button>' : '';
+  return `<div class="ask" role="alertdialog" aria-label="${esc(a.title)}"><div class="ask-h">${esc(a.title)}<span class="grow"></span><button class="ask-link" data-act="ask-term">Responder no terminal</button></div>
+    ${a.command ? `<code>${esc(a.command)}</code>` : ''}${a.why ? `<p>${esc(a.why)}</p>` : ''}
+    <div class="ask-actions"><button class="btn" data-act="deny">Negar <kbd>esc</kbd></button>${second}<button class="btn primary" data-act="answer" data-v="uma vez" id="ask-ok">Permitir <kbd>↩</kbd></button></div></div>`;
+}
+
+/* Agentes parados há muito tempo em Pronto são pausados para liberar memória; a conversa volta igual. */
+setInterval(() => {
+  const mins = settings().pauseAfter;
+  if (!T || !mins) return;
+  for (const t of tasks) {
+    if (!t.real || !t.running || t.state !== 'done' || t.ask || t.pausing) continue;
+    if (Date.now() - (t.changedAt || 0) < mins * 60000 || (document.hasFocus() && cur() === t)) continue;
+    t.pausing = true; stopTask(t);
+  }
+}, 60000);
+
+async function createRealTask(text, project, agent, perm = '') {
+  const p = P(project);
+  if (!p.path) { toast(`${p.name} ainda não tem pasta. Adicione o projeto pela pasta para criar tarefas nele.`); return; }
+  const id = 't' + Date.now().toString(36);
+  const slug = norm(text).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 4).join('-') || 'tarefa';
+  const t = { id, title: text, project, agent, perm, real: true, state: 'working', status: 'Criando worktree e branch', changedAt: Date.now(), mem: 0, ports: [], url: null, files: [], lines: [], branch: '', cwd: '', running: false };
+  P(project).agent = agent; P(project).perm = perm; ui.lastAgent = agent;
+  tasks.push(t); ui.filter = null; ui.sel = id; save(); render();
+  try {
+    const place = await T.core.invoke('task_create', { root: p.path, slug });
+    Object.assign(t, { cwd: place.cwd, repo: place.repo, branch: place.branch || '', base: place.base, baseRef: place.baseRef });
+  } catch (e) {
+    setState(t, 'done', 'Não criou o worktree'); toast(String(e)); render(); return;
+  }
+  save();
+  await startTask(t, { prompt: text });
+}
+async function removeWorktree(t) {
+  if (t.running) { toast('Pare o agente antes de remover o worktree.'); return; }
+  if (shells.has(shId(t))) { T.core.invoke('pty_kill', { id: shId(t) }).catch(() => {}); await new Promise(r => setTimeout(r, 300)); }
+  try {
+    toast(await T.core.invoke('task_remove', { repo: t.repo, cwd: t.cwd, branch: t.branch || null }));
+    t.removed = true; t.archived = true; t.status = 'Worktree removido';
+    T.core.invoke('pty_forget', { id: t.id }).catch(() => {});
+    save(); render();
+  } catch (e) { toast(String(e)); }
+}
+
+/* Alterações reais: git diff do worktree contra o commit de onde a tarefa saiu. */
+const diffTimers = {};
+function refreshDiffSoon(t) { clearTimeout(diffTimers[t.id]); diffTimers[t.id] = setTimeout(() => refreshDiff(t), 1200); }
+async function refreshDiff(t) {
+  if (!T || !t.base || !t.cwd || t.removed) return;
+  try { t.files = (await T.core.invoke('task_diff', { cwd: t.cwd, base: t.base })).map(f => [f.path, f.add, f.del, f.new]); t.diffCache = {}; }
+  catch (e) { return; }
+  delete fileCache[t.cwd];
+  save();
+  if (cur() === t) { if (ui.tab === 'diff') renderCompanion(); else renderCompanionHead(); }
+}
+function parseUnified(text) {
+  const rows = []; let o = 0, n = 0;
+  for (const line of text.split('\n')) {
+    const h = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)/);
+    if (h) { o = +h[1]; n = +h[2]; rows.push(['hd', line, '']); continue; }
+    if (!o && !n) continue;
+    if (line.startsWith('+')) rows.push(['add', n++, line.slice(1)]);
+    else if (line.startsWith('-')) rows.push(['del', o++, line.slice(1)]);
+    else if (line.startsWith(' ')) { rows.push(['ctx', n++, line.slice(1)]); o++; }
+  }
+  return rows;
+}
+async function loadFileDiff(t, path) {
+  t.diffCache = t.diffCache || {};
+  if (t.diffCache[path]) return;
+  t.diffCache[path] = 'loading';
+  try { t.diffCache[path] = parseUnified(await T.core.invoke('task_file_diff', { cwd: t.cwd, base: t.base, path })); }
+  catch (e) { t.diffCache[path] = String(e); }
+  if (cur() === t && ui.tab === 'diff') renderCompanion();
+}
+async function openPR(t) {
+  t.pr = 'Enviando a branch…'; renderCompanionHead();
+  try {
+    const url = await T.core.invoke('task_pr', { cwd: t.cwd, branch: t.branch, baseRef: t.baseRef || null });
+    t.prUrl = url; t.pr = 'PR aberto'; t.url = url; ui.tab = 'browser'; save(); renderCompanion();
+  } catch (e) { t.pr = null; renderCompanionHead(); toast(String(e)); }
+}
+
+/* Navegador embutido: uma webview nativa posicionada sobre a área da página. */
+let browserShown = false, browserKey = '', browserSource = null, browserIdle = 0;
+function syncBrowser() {
+  if (!T) return;
+  const t = cur(), v = $('b-view');
+  const want = isReal(t) && ui.companion && ui.tab === 'browser' && t.url && v && !pal.open && pop.hidden && !$('sheet').open;
+  if (!want) {
+    if (browserShown) {
+      browserShown = false; T.core.invoke('browser_hide').catch(() => {});
+      // Escondido por 3 min: fecha de vez para liberar memória; reabre na próxima página.
+      clearTimeout(browserIdle);
+      browserIdle = setTimeout(() => { if (!browserShown) { browserKey = ''; T.core.invoke('browser_close').catch(() => {}); } }, 180000);
+    }
+    return;
+  }
+  clearTimeout(browserIdle);
+  const r = v.getBoundingClientRect(), b = { x: r.left, y: r.top, w: r.width, h: r.height };
+  const key = t.id + '|' + t.url;
+  browserShown = true;
+  if (key !== browserKey) {
+    browserKey = key;
+    T.core.invoke('browser_open', { url: t.url, ...b }).catch(e => toast(String(e)));
+  } else T.core.invoke('browser_bounds', b).catch(() => {});
+}
+function realBrowserHTML(t) {
+  const src = browserSource && browserSource.name ? `<span class="b-chip" title="Cookies do ${esc(browserSource.name)} importados na primeira visita a cada site"><i></i>Sessão do ${esc(browserSource.name)}</span>` : '';
+  const bar = `<div class="b-bar"><button class="ib" data-act="b-go" data-v="back" aria-label="Voltar" ${t.url ? '' : 'disabled'}>${icon('back')}</button><button class="ib" data-act="b-go" data-v="forward" aria-label="Avançar" ${t.url ? '' : 'disabled'}>${icon('fwd')}</button><button class="ib" data-act="b-go" data-v="reload" aria-label="Recarregar" ${t.url ? '' : 'disabled'}>${icon('reload')}</button>
+    <label class="b-addr">${icon('globe', 14)}<input class="url" id="b-url" value="${esc(t.url || '')}" placeholder="Digite um endereço ou localhost:3000" spellcheck="false" autocomplete="off" aria-label="Endereço">${src}</label></div>`;
+  if (t.url) return bar + '<div class="b-view" id="b-view"></div>';
+  const btns = t.ports.map(([port]) => `<button class="btn" data-act="port" data-p="${port}">Abrir :${port}</button>`).join('');
+  return bar + `<div class="b-view" id="b-view-empty"><div class="empty"><span class="glyph">${icon('globe', 22)}</span><b>Nenhuma página aberta</b><p>${t.ports.length ? 'Estas portas foram abertas pelo agente desta tarefa.' : 'Digite um endereço acima. Quando o agente subir um servidor, a porta aparece aqui.'}</p><div class="row">${btns}</div></div></div>`;
+}
+
+function realDiffHTML(t) {
+  if (!t.files.length) return `<div class="empty"><span class="glyph">${icon('branch', 22)}</span><b>Nenhuma alteração ainda</b><p>${t.base ? 'Os arquivos que o agente mudar neste worktree aparecem aqui.' : 'Este projeto não está num repositório git, então não há o que comparar.'}</p></div>`;
+  const i = Math.min(ui.file, t.files.length - 1), path = t.files[i][0];
+  const files = t.files.map(([f, a, d, isNew], j) => `<button class="d-file" data-act="file" data-i="${j}" aria-current="${j === i}"><span>${esc(f)}${isNew ? ' <small>novo</small>' : ''}</span><span class="add num">+${a}</span><span class="del num">−${d}</span></button>`).join('');
+  const c = (t.diffCache || {})[path];
+  if (!c) loadFileDiff(t, path);
+  const hunk = !c || c === 'loading' ? '<div class="empty"><p>Carregando…</p></div>'
+    : typeof c === 'string' ? `<div class="empty"><p>${esc(c)}</p></div>`
+    : c.map(([k, n, s]) => k === 'hd' ? `<div class="d-line hd">${esc(n)}</div>` : `<div class="d-line ${k}"><span class="n num">${n}</span><span class="s">${k === 'add' ? '+' : k === 'del' ? '−' : ''}</span><span>${esc(s)}</span></div>`).join('');
+  return `<div class="d-files">${files}</div><div class="d-hunk"><div class="d-open"><button class="btn plain" data-act="open-file" data-f="${esc(path)}">Abrir ${esc(baseName(path))}</button></div>${hunk}</div>`;
+}
+
+/* Memória e portas de cada agente, a cada 5 s, só enquanto houver algum rodando. */
+setInterval(async () => {
+  if (!T || (!tasks.some(t => t.running) && !shells.size)) return;
+  let stats;
+  try { stats = await T.core.invoke('pty_stats'); } catch (e) { return; }
+  for (const t of tasks) if (t.real) {
+    const a = stats[t.id], b = stats[shId(t)];
+    t.mem = (a ? a.mem : 0) + (b ? b.mem : 0);
+    t.ports = [...new Set([...(a ? a.ports : []), ...(b ? b.ports : [])])].sort((x, y) => x - y).map(p => [p, '']);
+  }
+  renderSideFoot(); renderStatus();
+}, 5000);
+setInterval(() => { if (tasks.some(t => t.real)) renderSidebar(); }, 60000);
+
+/* Atualizações: confere ao abrir; quem decide instalar é você. */
+let update = null;
+async function checkUpdate(manual) {
+  if (!T || !T.updater) return;
+  try { update = await T.updater.check(); }
+  catch (e) { update = null; if (manual) toast('Não deu para procurar atualizações agora.'); return; }
+  if (update) renderSideFoot();
+  if (manual) toast(update ? `A versão ${update.version} está pronta. Use Atualizar, na barra lateral.` : 'Você já está na versão mais recente.');
+}
+async function installUpdate() {
+  if (!update) return;
+  toast('Baixando a versão ' + update.version + '…');
+  try { await update.downloadAndInstall(); await T.process.relaunch(); } catch (e) { toast('Não atualizou: ' + e); }
+}
+
+if (T) {
+  T.event.listen('agent-hook', e => onHook(e.payload));
+  T.event.listen('pty-exit', ({ payload: { id, code } }) => {
+    if (id.endsWith('~sh')) {
+      shells.delete(id);
+      const t = tasks.find(x => shId(x) === id);
+      if (t && t.shellOpen) { t.shellOpen = false; unmountTerm(id); }
+      if (t && cur() === t) renderMain();
+      return;
+    }
+    const t = tasks.find(x => x.id === id); if (!t) return;
+    t.running = false; t.ask = null;
+    if (t.restart) { t.restart = false; resumeTask(t); return; }
+    const x = terms.get(id);
+    if (t.pausing) {
+      t.pausing = false; t.paused = true; t.status = 'Pausada para liberar memória';
+      if (x) x.term.write('\r\n\x1b[2m[pausado para liberar memória · Enter retoma]\x1b[0m\r\n');
+      save(); renderSidebar();
+    } else {
+      if (x) x.term.write('\r\n\x1b[2m[agente encerrado]\x1b[0m\r\n');
+      setState(t, 'done', code ? `Agente saiu com erro (${code})` : 'Agente encerrado');
+    }
+    if (cur() === t) renderMain();
+    refreshDiff(t);
+  });
+  T.event.listen('browser-nav', ({ payload: { url } }) => {
+    const t = cur(); if (!isReal(t) || !browserShown) return;
+    t.url = url.replace(/^https?:\/\//, '').replace(/\/$/, ''); browserKey = t.id + '|' + t.url; save();
+    const input = $('b-url'); if (input && document.activeElement !== input) input.value = t.url;
+  });
+  T.event.listen('browser-error', ({ payload }) => toast('Cookies: ' + payload));
+  T.core.invoke('browser_source').then(s => { browserSource = s; }).catch(() => {});
+  setTimeout(checkUpdate, 4000);
+}
+
+/* Primeira abertura, Ajustes (⌘,), menus, Dock e barra de menus, arrastar e colar. */
+const sheet = $('sheet');
+const ob = { step: 1, found: null, pick: new Set(), from: 'start' };
+const INSTALL = { claude: 'curl -fsSL https://claude.ai/install.sh | bash', codex: 'npm i -g @openai/codex', gemini: 'npm i -g @google/gemini-cli', opencode: 'npm i -g opencode-ai' };
+let appVersion = '';
+if (T && T.app) T.app.getVersion().then(v => { appVersion = v; }).catch(() => {});
+
+function openSheet(kind) {
+  sheet.dataset.kind = kind;
+  if (!sheet.open) sheet.showModal();
+}
+function stepsHTML(n, of) {
+  return `<div class="steps"><span>Passo ${n} de ${of}</span><span class="bar"><i style="width:${n / of * 100}%"></i></span></div>`;
+}
+function openOnboarding(step = 1, from = 'start') {
+  ob.step = step; ob.from = from; ob.found = null;
+  openSheet('onb');
+  renderOnb();
+  if (!T) return;
+  T.core.invoke('scan_projects').then(list => {
+    const have = new Set(projects.map(p => p.path));
+    ob.found = list.filter(f => !have.has(f.path));
+    ob.pick = new Set(ob.found.slice(0, 5).map(f => f.path));
+    if (sheet.open && sheet.dataset.kind === 'onb') renderOnb();
+  }).catch(() => { ob.found = []; renderOnb(); });
+}
+function renderOnb() {
+  if (ob.step === 1) {
+    const any = AGENT_ORDER.some(isInstalled);
+    $('sh-head').innerHTML = `${stepsHTML(1, 2)}<h2>Boas-vindas ao Dayshift</h2><p>Cada tarefa é um pedido para o seu agente de código, que roda num worktree só dela. Estes são os agentes desta máquina.</p>`;
+    $('sh-body').innerHTML = AGENT_ORDER.map(id => {
+      const ok = isInstalled(id);
+      return `<div class="ob-row">${agentMark(id, 24)}<span class="ob-t"><b>${esc(agentName(id))}</b><small>${ok ? 'Encontrado em ' + esc(home(installed[id])) : 'Não instalado. No terminal:'}</small>${ok ? '' : `<code>${esc(INSTALL[id])}</code>`}</span>${ok ? `<span class="ok">${icon('check', 18)}</span>` : ''}</div>`;
+    }).join('') + (any ? '' : '<p class="ob-warn">Instale pelo menos um agente e reabra o Dayshift. Os projetos você já pode escolher agora.</p>');
+    $('sh-foot').innerHTML = '<span class="grow"></span><button class="btn primary" data-act="onb-next">Continuar</button>';
+    return;
+  }
+  $('sh-head').innerHTML = `${ob.from === 'start' ? stepsHTML(2, 2) : ''}<h2>Seus projetos</h2><p>Repositórios git nas suas pastas, os mexidos há menos tempo primeiro. Marque os que quer ver aqui.</p>`;
+  const f = ob.found;
+  $('sh-body').innerHTML = !f ? '<div class="ob-wait"><span class="spin"></span>Procurando em ~/dev, ~/Developer, ~/Projects…</div>'
+    : !f.length ? '<div class="ob-wait">Nenhum repositório novo nas pastas de sempre. Escolha a pasta do projeto abaixo.</div>'
+    : f.map((x, i) => `<label class="ob-row"><input type="checkbox" data-path="${esc(x.path)}"${ob.pick.has(x.path) ? ' checked' : ''}>${projIcon({ name: x.name, logo: x.logo, mode: x.logo ? 'auto' : 'mono', color: swatches[i % swatches.length] }, 26)}<span class="ob-t"><b>${esc(x.name)}</b><small>${esc(home(x.path))}${x.modified ? ' · mexido há ' + relWhen(x.modified * 1000) : ''}</small></span></label>`).join('');
+  renderOnbFoot();
+}
+function renderOnbFoot() {
+  if (ob.step !== 2) return;
+  const n = ob.pick.size;
+  $('sh-foot').innerHTML = `<button class="btn plain" data-act="onb-folder">Escolher outra pasta…</button><span class="grow"></span>
+    ${ob.from === 'start' ? '<button class="btn" data-act="onb-back">Voltar</button>' : '<button class="btn" data-act="sheet-close">Cancelar</button>'}
+    <button class="btn primary" data-act="onb-done">${n ? `Adicionar ${n} ${n === 1 ? 'projeto' : 'projetos'}` : ob.from === 'start' ? 'Pular por agora' : 'Fechar'}</button>`;
+}
+function finishOnboarding() {
+  for (const f of ob.found || []) if (ob.pick.has(f.path)) {
+    projects.push({ id: 'p-' + Math.random().toString(36).slice(2, 9), name: f.name, path: f.path, color: freeColor(), logo: f.logo, logoSrc: f.logoSrc, mode: f.logo ? 'auto' : 'mono', agent: ui.lastAgent || firstInstalled() });
+  }
+  ui.onboarded = true; save();
+  if (sheet.open) sheet.close();
+  render();
+}
+
+function renderPrefs() {
+  const s = settings(), th = document.documentElement.dataset.pref || 'system';
+  const opt = (v, l, c) => `<option value="${esc(v)}"${String(v) === String(c) ? ' selected' : ''}>${esc(l)}</option>`;
+  const ags = AGENT_ORDER.filter(isInstalled), ext = extEditor();
+  $('sh-head').innerHTML = '<h2>Ajustes</h2>';
+  $('sh-body').innerHTML = `
+    <div class="pf-sec">Aparência</div><div class="pf-group">
+      <div class="pf-row"><span>Tema</span><div class="seg">${[['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button data-theme-set="${v}" aria-pressed="${th === v}">${l}</button>`).join('')}</div></div>
+      <div class="pf-row"><span>Texto do terminal</span><div class="seg">${[[11.5, 'Pequeno'], [12.5, 'Médio'], [14, 'Grande']].map(([v, l]) => `<button data-act="pf-font" data-v="${v}" aria-pressed="${s.font === v}">${l}</button>`).join('')}</div></div>
+    </div>
+    <div class="pf-sec">Agentes</div><div class="pf-group">
+      <div class="pf-row"><span>Agente de projetos novos<small>Cada projeto lembra o último agente usado nele.</small></span><select id="pf-agent">${ags.map(a => opt(a, agentName(a), ui.lastAgent || firstInstalled())).join('') || '<option>Nenhum instalado</option>'}</select></div>
+      <div class="pf-row"><span>Modo de tarefas novas<small>Cada projeto lembra o último modo usado nele.</small></span><select id="pf-perm">${PERM_ORDER.map(m => opt(m, PERMS[m].name, s.perm || '')).join('')}</select></div>
+      <div class="pf-row"><span>Pausar agentes parados<small>Libera a memória de quem está em Pronto. A conversa volta igual quando você retomar.</small></span><select id="pf-pause">${[[0, 'Nunca'], [15, 'Após 15 min'], [30, 'Após 30 min'], [60, 'Após 1 hora'], [120, 'Após 2 horas']].map(([v, l]) => opt(v, l, s.pauseAfter)).join('')}</select></div>
+      <div class="pf-row"><span>Avisar quando precisar de você<small>Notificação do macOS quando você estiver em outra tarefa ou em outro app.</small></span><input type="checkbox" class="switch" id="pf-notify" aria-label="Avisar quando precisar de você"${s.notify ? ' checked' : ''}></div>
+    </div>
+    <div class="pf-sec">Arquivos e projetos</div><div class="pf-group">
+      <div class="pf-row"><span>Abrir fora do Dayshift em</span><select id="pf-ext">${extEditors.map(e => opt(e.id, e.name, ext && ext.id)).join('') || '<option>Nenhum editor encontrado</option>'}</select></div>
+      <div class="pf-row"><span>Procurar repositórios nas suas pastas<small>~/dev, ~/Developer, ~/Projects e parecidas.</small></span><button class="btn" data-act="pf-scan">Procurar…</button></div>
+    </div>`;
+  $('sh-foot').innerHTML = `<span class="ver">Dayshift ${esc(appVersion)}</span><span class="grow"></span>${T ? '<button class="btn" data-act="pf-update">Procurar atualizações</button>' : ''}<button class="btn primary" data-act="sheet-close">OK</button>`;
+}
+function openPrefs() { closePop(); if (pal.open) pal.close(); openSheet('prefs'); renderPrefs(); }
+
+/* Número no Dock e menu da barra de menus com quem precisa de você. */
+let attKey = '';
+function syncAttention() {
+  if (!T) return;
+  const waiting = pending().map(t => ({ id: t.id, title: t.title, project: P(t.project).name }));
+  const running = tasks.filter(t => t.running).length;
+  const key = JSON.stringify([waiting, running]);
+  if (key === attKey) return;
+  attKey = key;
+  T.core.invoke('set_attention', { waiting, running }).catch(() => {});
+}
+
+/* Itens da barra de menus (e os atalhos deles) chegam aqui. */
+function command(id) {
+  const t = cur();
+  if (id.startsWith('select:')) {
+    const x = tasks.find(k => k.id === id.slice(7));
+    if (x) { ui.filter = null; if (x.archived) ui.showArchived = true; select(x.id); }
+    return;
+  }
+  if (sheet.open && id !== 'settings') sheet.close();
+  switch (id) {
+    case 'settings': openPrefs(); break;
+    case 'update': checkUpdate(true); break;
+    case 'new': openPalette('new'); break;
+    case 'proj-add': addProject(); break;
+    case 'quick-open': pal.open && palState.mode === 'file' ? pal.close() : openPalette('file'); break;
+    case 'grep': pal.open && palState.mode === 'grep' ? pal.close() : openPalette('grep'); break;
+    case 'palette': pal.open && palState.mode === 'cmd' ? pal.close() : openPalette('cmd'); break;
+    case 'next': next(); break;
+    case 'toggle-sidebar': ui.sidebar = !ui.sidebar; render(); break;
+    case 'toggle-companion': ui.companion = !ui.companion; render(); break;
+    case 'tab-browser': case 'tab-diff': case 'tab-editor': ui.tab = id.slice(4); ui.companion = true; render(); break;
+    case 'shell': toggleShell(t); break;
+    case 'resume': if (isReal(t)) resumeTask(t); break;
+    case 'stop': if (isReal(t)) stopTask(t); break;
+    case 'rename': if (t) startRename(t.id, 'side'); break;
+    case 'archive': if (t) setArchived([t], true); break;
+  }
+}
+
+/* Arrastar arquivos: para o agente (o caminho vai para o prompt; imagens viram anexo), para o terminal
+   ou para o editor. */
+const shEscape = p => p.replace(/([^A-Za-z0-9_\-.,:\/@+=%])/g, '\\$1');
+function dropTarget(x, y) {
+  const el = document.elementFromPoint(x, y), t = cur();
+  if (!el || !isReal(t)) return null;
+  if (el.closest('.companion') && ui.companion && ui.tab === 'editor' && t.cwd) return { kind: 'editor', el: $('c-body') };
+  if (el.closest('#shell-pane') && shells.has(shId(t))) return { kind: 'shell', el: $('shell-host') };
+  if (el.closest('.term') && t.running) return { kind: 'agent', el: $('xterm-host') };
+  return null;
+}
+let dropEl = null;
+function showDrop(tg) {
+  if (dropEl && (!tg || dropEl.parentNode !== tg.el)) { dropEl.remove(); dropEl = null; }
+  if (!tg) return;
+  if (!dropEl) { dropEl = document.createElement('div'); dropEl.className = 'drop-hint'; tg.el.appendChild(dropEl); }
+  dropEl.textContent = tg.kind === 'editor' ? 'Soltar para abrir no editor' : tg.kind === 'shell' ? 'Soltar para colar o caminho' : `Soltar para enviar ao ${agentName(cur().agent)}`;
+}
+function onDragDrop(p) {
+  if (p.type === 'leave') return showDrop(null);
+  const pos = p.position, tg = pos && dropTarget(pos.x / devicePixelRatio, pos.y / devicePixelRatio);
+  if (p.type !== 'drop') return showDrop(tg);
+  showDrop(null);
+  if (!tg || !p.paths || !p.paths.length) return;
+  const t = cur();
+  if (tg.kind === 'editor') {
+    for (const f of p.paths) f.startsWith(t.cwd + '/') ? openFile(f.slice(t.cwd.length + 1)) : toast(baseName(f) + ' fica fora desta tarefa.');
+    return;
+  }
+  const id = tg.kind === 'shell' ? shId(t) : t.id;
+  T.core.invoke('pty_write', { id, data: p.paths.map(shEscape).join(' ') + ' ' }).catch(e => toast(String(e)));
+  const x = terms.get(id); if (x) x.term.focus();
+}
+/* ⌘V com uma imagem (print de tela, por exemplo): vira arquivo e o caminho vai para o agente. */
+document.addEventListener('paste', async e => {
+  if (!T || !e.target.closest || !e.target.closest('.xterm')) return;
+  const file = [...((e.clipboardData && e.clipboardData.files) || [])].find(f => f.type.startsWith('image/'));
+  if (!file) return;
+  e.preventDefault(); e.stopPropagation();
+  const t = cur(), id = e.target.closest('#shell-pane') ? shId(t) : t.id;
+  try {
+    const path = await T.core.invoke('save_paste', new Uint8Array(await file.arrayBuffer()), { headers: { 'x-ext': file.type.split('/')[1] || 'png' } });
+    await T.core.invoke('pty_write', { id, data: shEscape(path) + ' ' });
+  } catch (err) { toast('Não deu para colar a imagem: ' + err); }
+}, true);
+
+/* Divisória entre o agente e o terminal da tarefa. */
+$('sh-split').addEventListener('pointerdown', e => {
+  const pane = $('shell-pane'), box = pane.parentNode.getBoundingClientRect(), split = e.currentTarget;
+  split.setPointerCapture(e.pointerId);
+  const move = ev => { ui.shellH = Math.round(Math.max(110, Math.min(box.height - 160, box.bottom - ev.clientY - 28))); pane.style.height = ui.shellH + 'px'; };
+  const up = () => { split.removeEventListener('pointermove', move); save(); fitAll(); };
+  split.addEventListener('pointermove', move);
+  split.addEventListener('pointerup', up, { once: true });
+});
+
+document.addEventListener('change', e => {
+  const s = settings(), id = e.target.id;
+  if (e.target.dataset.path) { e.target.checked ? ob.pick.add(e.target.dataset.path) : ob.pick.delete(e.target.dataset.path); renderOnbFoot(); }
+  else if (id === 'pf-agent') ui.lastAgent = e.target.value;
+  else if (id === 'pf-pause') s.pauseAfter = +e.target.value;
+  else if (id === 'pf-perm') s.perm = e.target.value;
+  else if (id === 'pe-perm') { P(ui.popProj).perm = e.target.value; projChanged(true); }
+  else if (id === 'pf-notify') s.notify = e.target.checked;
+  else if (id === 'pf-ext') { ui.extEditor = e.target.value; if (ui.tab === 'editor') paintEdChrome(); }
+  else return;
+  save();
+});
+sheet.addEventListener('close', () => { if (sheet.dataset.kind === 'onb' && ob.from === 'start') { ui.onboarded = true; save(); } });
+
+if (T) {
+  T.event.listen('menu', e => command(String(e.payload)));
+  T.event.listen('pty-osc', ({ payload: { id, text } }) => {
+    const t = tasks.find(x => x.id === id);
+    if (t && /approv|permiss|aprov/i.test(text)) setState(t, 'needs', 'Quer sua aprovação');
+  });
+  T.event.listen('hook-expired', ({ payload: { req } }) => {
+    const t = tasks.find(x => x.ask && x.ask.req === req);
+    if (!t) return;
+    t.ask = null; setState(t, 'needs', 'Responda no terminal');
+    if (cur() === t) renderMain();
+  });
+  if (T.webview) T.webview.getCurrentWebview().onDragDropEvent(e => onDragDrop(e.payload)).catch(() => {});
+}
+
+/* Lista de arquivos do projeto, para o ⌘P. No app vem do disco, respeitando o .gitignore. */
+const fileCache = {};
+const SAMPLE_FILES = {
+  mesa: ['apps/custos/services/cmv.py', 'apps/custos/models/entrada.py', 'apps/custos/migrations/0042_entrada_custo_frete_rateado.py', 'apps/custos/tests/test_cmv.py', 'apps/custos/views.py', 'apps/custos/urls.py', 'apps/estoque/importadores/nfe.py', 'apps/insumos/views.py', 'mesa-web/src/app/cmv/cmv.component.ts', 'mesa-web/src/app/insumos/lista.component.ts', 'docker-compose.yml', 'README.md', '.env.example', 'pyproject.toml'],
+  atlas: ['apps/web/app/login/page.tsx', 'apps/web/app/layout.tsx', 'api/contas/views/passkey.py', 'package.json', 'README.md'],
+  ripple: ['app/emails/sender.py', 'app/emails/worker.py', 'apps/web/app/page.tsx', 'README.md'],
+  'canteiro': ['src/app/page.tsx', 'src/relatorios/medicao.ts', 'package.json', 'README.md']
+};
+async function projectFiles(pid) {
+  const t = cur(), root = t && t.project === pid ? projRoot(t) : P(pid).path, k = root || pid;
+  if (fileCache[k]) return fileCache[k];
+  if (T && root) { try { return (fileCache[k] = await T.core.invoke('list_files', { root })); } catch (e) { return []; } }
+  return (fileCache[k] = SAMPLE_FILES[pid] || []);
+}
+/* Busca aproximada: letras em ordem; vale mais o nome do arquivo e letras seguidas. */
+function fuzzy(q, path) {
+  const s = path.toLowerCase(), base = s.lastIndexOf('/') + 1;
+  let i = 0, last = -2, score = 0;
+  for (const ch of q) {
+    const j = s.indexOf(ch, i);
+    if (j < 0) return -1;
+    score += (j === last + 1 ? 4 : 1) + (j >= base ? 3 : 0) + (j === base ? 4 : 0);
+    last = j; i = j + 1;
+  }
+  return score - s.length * .02;
+}
+
+function renderCompanionHead() {
+  const t = cur();
+  if (!t) { $('c-head').innerHTML = ''; return; }
+  const add = t.files.reduce((n, f) => n + f[1], 0), del = t.files.reduce((n, f) => n + f[2], 0);
+  const pr = t.prUrl ? '<button class="btn plain" data-act="pr-open">Ver PR</button>' : t.pr ? `<span class="c-meta">${esc(t.pr)}</span>` : isReal(t) && !t.branch ? '' : '<button class="btn" data-act="pr">Criar PR</button>';
+  const meta = ui.tab === 'diff' && t.files.length ? `<span class="c-meta num">${t.files.length} ${t.files.length === 1 ? 'arquivo' : 'arquivos'} · <span class="add">+${add}</span> <span class="del">−${del}</span></span>${pr}` : '';
+  const tab = (id, label) => `<button role="tab" data-act="tab" data-t="${id}" aria-selected="${ui.tab === id}">${label}</button>`;
+  $('c-head').innerHTML = `<div class="seg" role="tablist" aria-label="Painel de apoio">${tab('browser', 'Navegador')}${tab('diff', 'Alterações' + (t.files.length ? ' ' + t.files.length : ''))}${tab('editor', 'Arquivo')}</div><span class="grow"></span>${meta}`;
+}
+function renderCompanion() {
+  renderCompanionHead();
+  const t = cur();
+  if (!t) { $('c-body').innerHTML = ''; syncBrowser(); return; }
+  $('c-body').innerHTML = ui.tab === 'browser' ? (isReal(t) ? realBrowserHTML(t) : browserHTML(t)) : ui.tab === 'diff' ? (isReal(t) ? realDiffHTML(t) : diffHTML(t)) : editorHTML(t);
+  if (ui.tab === 'editor') mountEditor();
+  placeCursor(t);
+  syncBrowser();
+}
+
+function placeCursor(t) {
+  const c = $('agent-cursor'), target = $('cmv-total'), view = $('b-view');
+  if (!c || !target || !view) return;
+  const vr = view.getBoundingClientRect(), cell = target.lastElementChild.getBoundingClientRect();
+  const to = `translate(${cell.right - vr.left - 128 + view.scrollLeft}px, ${cell.bottom - vr.top - 8 + view.scrollTop}px)`;
+  if (t.cursorDone || reduce.matches) { c.classList.add('now'); c.style.transform = to; return; }
+  c.classList.add('now'); c.style.transform = `translate(${vr.width - 170}px, 24px)`;
+  t.cursorDone = true;
+  requestAnimationFrame(() => requestAnimationFrame(() => { c.classList.remove('now'); c.style.transform = to; }));
+}
+
+function render() {
+  const w = $('win');
+  w.classList.toggle('sidebar-open', ui.sidebar);
+  w.classList.toggle('companion-open', ui.companion);
+  $('sidebar').inert = !ui.sidebar;
+  $('comp-toggle').setAttribute('aria-pressed', ui.companion);
+  renderSidebar(); renderMain(); renderCompanion();
+}
+
+/* Ações sobre tarefas */
+function select(id) {
+  if (id === ui.sel && !ui.editing) { if (mqSmall.matches && ui.sidebar) { ui.sidebar = false; render(); } return; }
+  ui.sel = id; ui.file = 0; ui.editing = null;
+  if (mqSmall.matches) ui.sidebar = false;
+  render();
+  const t = cur();
+  if (isReal(t) && t.running) requestAnimationFrame(() => { const x = terms.get(t.id); if (x) x.term.focus(); });
+}
+function answer(value) {
+  const t = cur();
+  if (!t.ask) return;
+  if (t.ask.real) return answerPermission(t, value === 'sempre' ? 'always' : 'once');
+  vt(() => {
+    if (t.ask.type === 'question') t.lines.push(['user', value]);
+    t.lines.push(...t.after.lines);
+    t.state = 'working'; t.status = t.after.status; t.when = ''; t.cursor = !!t.after.cursor; t.ask = null;
+    if (t.cursor && ui.companion) ui.tab = 'browser';
+    render();
+  });
+}
+function deny() {
+  const t = cur();
+  if (t.ask && t.ask.real) return answerPermission(t, 'deny');
+  vt(() => {
+    t.lines.push(['say', 'Comando negado. Aguardando sua instrução.'], ['prompt']);
+    t.state = 'done'; t.status = 'Parado: comando negado'; t.when = 'agora'; t.mem = 0; t.ask = null;
+    render();
+  });
+}
+function next() {
+  const list = pending();
+  if (!list.length) return;
+  select(list[(list.findIndex(t => t.id === ui.sel) + 1) % list.length].id);
+}
+function newTask({ id, title, project, agent, branch }) {
+  return { id, title, project, agent, branch, created: true, state: 'working', status: 'Criando worktree e branch', when: '', mem: 180, ports: [], url: null, files: [],
+    lines: [['user', title], ['run', `Iniciando ${agentName(agent)} num worktree novo`, 'esc para interromper']] };
+}
+function createTask(text, project, agent, perm) {
+  if (T) return createRealTask(text, project, agent, perm);
+  const id = 'n' + Date.now().toString(36);
+  const slug = norm(text).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 3).join('-') || 'nova';
+  P(project).agent = agent; ui.lastAgent = agent;
+  vt(() => {
+    tasks.push(newTask({ id, title: text, project, agent, branch: 'tarefa/' + slug }));
+    ui.filter = null; save(); select(id);
+  });
+}
+function startRename(id, where) {
+  closePop();
+  ui.editing = id; ui.editWhere = where === 'side' && !ui.sidebar ? 'title' : where;
+  render();
+  const el = $('rename');
+  if (el) { el.focus(); el.select(); }
+}
+function endRename(commit) {
+  if (!ui.editing) return;
+  const el = $('rename'), t = tasks.find(x => x.id === ui.editing);
+  ui.editing = null;
+  if (commit && el && t && el.value.trim()) { t.title = el.value.trim(); save(); }
+  render();
+}
+function setArchived(list, value) {
+  vt(() => {
+    for (const t of list) { t.archived = value; if (value) t.pinned = false; }
+    if (value && cur().archived && !ui.showArchived) { const first = tasks.find(t => !t.archived); if (first) ui.sel = first.id; }
+    save(); render();
+  });
+}
+
+/* Menus e folhas flutuantes */
+const pop = $('pop');
+const OPENERS = '[data-act="view"], [data-act="task-menu"], [data-act="proj-edit"]';
+function openPop(key, html, cls, place) {
+  const same = !pop.hidden && ui.popKey === key;
+  ui.popKey = key;
+  pop.className = 'pop ' + cls + (same ? ' noanim' : '');
+  pop.innerHTML = html; pop.hidden = false; pop.style.left = pop.style.top = '0px';
+  const r = pop.getBoundingClientRect(), at = place(r);
+  pop.style.left = Math.max(8, Math.min(at.x, innerWidth - r.width - 8)) + 'px';
+  pop.style.top = Math.max(8, Math.min(at.y, innerHeight - r.height - 8)) + 'px';
+}
+function closePop() { if (pop.hidden) return; pop.hidden = true; pop.innerHTML = ''; ui.popKey = null; ui.popProj = null; }
+const below = el => () => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.bottom + 6 }; };
+
+function taskMenu(id, place) {
+  const t = tasks.find(x => x.id === id);
+  const others = projects.filter(p => p.id !== t.project);
+  openPop('task:' + id, `<button class="menu-item" data-act="rename" data-id="${id}">${icon('pencil', 15)}Renomear</button>
+    <button class="menu-item" data-act="pin" data-id="${id}">${icon('pin', 15)}${t.pinned ? 'Desafixar' : 'Fixar no topo'}</button>
+    ${t.archived ? `<button class="menu-item" data-act="unarchive" data-id="${id}">${icon('archive', 15)}Restaurar</button>`
+      : `<button class="menu-item" data-act="archive" data-id="${id}" ${t.state === 'done' ? '' : 'disabled title="Só tarefas prontas podem ser arquivadas"'}>${icon('archive', 15)}Arquivar</button>`}
+    ${t.real && hasPerms(t.agent) ? `<button class="menu-item" data-act="perm-pop" data-id="${id}">${icon('chip', 15)}Modo: ${PERMS[t.perm || ''].name}…</button>` : ''}
+    ${t.real ? `<div class="menu-sep"></div>${t.running ? `<button class="menu-item" data-act="stop" data-id="${id}">${icon('close', 15)}Parar agente</button>` : t.cwd && !t.removed ? `<button class="menu-item" data-act="resume" data-id="${id}">${icon('reload', 15)}Retomar agente</button>` : ''}
+      ${t.repo && !t.removed ? `<button class="menu-item" data-act="rm-wt" data-id="${id}" ${t.running ? 'disabled title="Pare o agente antes"' : ''}>${icon('archive', 15)}Remover worktree</button>` : ''}` : ''}
+    <div class="menu-sep"></div><div class="menu-label">Mover para</div>
+    ${others.map(p => `<button class="menu-item" data-act="move" data-id="${id}" data-v="${p.id}">${projIcon(p, 15)}${esc(p.name)}</button>`).join('')}`, 'menu', place);
+}
+function viewPop() {
+  const el = document.querySelector('[data-act="view"]');
+  const pref = document.documentElement.dataset.pref;
+  openPop('view', `<h3>Agrupar por</h3><div class="seg full" role="group" aria-label="Agrupar por">
+      <button data-act="group" data-v="state" aria-pressed="${ui.group === 'state'}">Estado</button><button data-act="group" data-v="project" aria-pressed="${ui.group === 'project'}">Projeto</button></div>
+    <h3>Aparência</h3><div class="seg full" role="group" aria-label="Aparência">${[['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro']].map(([v, l]) => `<button data-theme-set="${v}" aria-pressed="${pref === v}">${l}</button>`).join('')}</div>
+    <label class="check"><input type="checkbox" id="show-arch" ${ui.showArchived ? 'checked' : ''}>Mostrar arquivadas (${tasks.filter(t => t.archived).length})</label>`, 'sheet', below(el));
+}
+
+const noteFor = p => p.mode === 'auto' ? `Logo encontrada em ${esc(p.logoSrc)}.` : p.mode === 'custom' ? 'Imagem escolhida por você.' : (p.logo ? 'Inicial do nome do projeto.' : 'Nenhuma logo encontrada na pasta. Usando a inicial do nome.');
+function projPop(id, focusName) {
+  const p = P(id), row = document.querySelector(`.proj[data-id="${id}"]`), sb = $('sidebar').getBoundingClientRect();
+  const top = row ? row.getBoundingClientRect().top : sb.top + 80;
+  const n = tasks.filter(t => t.project === id).length;
+  openPop('proj:' + id, `<div class="pe-head"><span id="pe-prev">${projIcon(p, 40)}</span><input class="pe-name" id="pe-name" value="${esc(p.name)}" aria-label="Nome do projeto"></div>
+    <h3>Ícone</h3><div class="seg full" role="group" aria-label="Ícone">
+      <button data-act="pe-mode" data-v="auto" aria-pressed="${p.mode === 'auto'}" ${p.logo ? '' : 'disabled'}>Logo</button>
+      <button data-act="pe-mode" data-v="mono" aria-pressed="${p.mode === 'mono'}">Letra</button>
+      <button data-act="pe-mode" data-v="custom" aria-pressed="${p.mode === 'custom'}">Imagem…</button></div>
+    <p class="pe-note">${noteFor(p)}</p><input type="file" id="pe-file" accept="image/*" hidden>
+    ${AGENT_ORDER.some(isInstalled) ? `<h3>Agente</h3><div class="seg full" role="group" aria-label="Agente do projeto">${AGENT_ORDER.filter(isInstalled).map(a => `<button class="ag" data-act="pe-agent" data-v="${a}" aria-pressed="${agentFor(id) === a}">${agentMark(a, 13)}${esc(agentName(a))}</button>`).join('')}</div>
+    <p class="pe-note">Tarefas novas deste projeto começam com ele. Muda sozinho quando você escolhe outro ao criar uma tarefa.</p>
+    <h3>Modo de permissão</h3><select class="pe-sel" id="pe-perm" aria-label="Modo de permissão do projeto">${PERM_ORDER.map(m => `<option value="${m}"${m === permFor(id) ? ' selected' : ''}>${PERMS[m].name}</option>`).join('')}</select>
+    <p class="pe-note">${esc(PERMS[permFor(id)].desc)}</p>` : ''}
+    <div class="pe-foot">${n ? '' : '<button class="btn plain danger" data-act="pe-remove">Remover</button>'}<span class="grow"></span><button class="btn primary" data-act="pop-close">Concluído</button></div>`,
+    'sheet', () => ({ x: mqSmall.matches ? 8 : sb.right + 8, y: top - 46 }));
+  ui.popProj = id;
+  if (focusName) { const el = $('pe-name'); el.focus(); el.select(); }
+}
+function projChanged(reopen) {
+  save(); renderSidebar(); renderMain();
+  if (reopen) projPop(ui.popProj); else { const pv = $('pe-prev'); if (pv) pv.innerHTML = projIcon(P(ui.popProj), 40); }
+}
+function analyzeImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = 96, c = document.createElement('canvas'); c.width = c.height = s;
+      const g = c.getContext('2d'), k = Math.min(s / (img.width || s), s / (img.height || s)), w = (img.width || s) * k, h = (img.height || s) * k;
+      g.drawImage(img, (s - w) / 2, (s - h) / 2, w, h);
+      const d = g.getImageData(0, 0, s, s).data; let r = 0, gg = 0, b = 0, sum = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+        const wgt = (mx ? (mx - mn) / mx : 0) ** 2 * (d[i + 3] / 255);
+        r += d[i] * wgt; gg += d[i + 1] * wgt; b += d[i + 2] * wgt; sum += wgt;
+      }
+      resolve({ dataUrl: c.toDataURL('image/png'), color: sum > 1 ? '#' + [r, gg, b].map(v => Math.round(v / sum).toString(16).padStart(2, '0')).join('') : null });
+    };
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+async function loadCustomLogo(file) {
+  const id = ui.popProj, url = URL.createObjectURL(file);
+  try {
+    const { dataUrl } = await analyzeImage(url), p = P(id);
+    p.custom = dataUrl; p.mode = 'custom';
+    ui.popProj = id; projChanged(true);
+  } catch (e) {} finally { URL.revokeObjectURL(url); }
+}
+const freeColor = () => { const used = projects.map(p => p.color); return swatches.find(c => !used.includes(c)) || swatches[5]; };
+/* No app: escolhe a pasta e o Dayshift encontra nome e logo. No navegador: cria um projeto em branco. */
+async function addProject() {
+  const id = 'p-' + Date.now().toString(36);
+  if (!T) {
+    projects.push({ id, name: 'Novo projeto', color: freeColor(), logo: null, logoSrc: null, mode: 'mono', agent: ui.lastAgent || firstInstalled() });
+    save(); renderSidebar(); projPop(id, true); return;
+  }
+  const dir = await T.dialog.open({ directory: true, multiple: false, title: 'Escolha a pasta do projeto' });
+  if (!dir) return;
+  const info = await T.core.invoke('detect_project', { path: dir });
+  projects.push({ id, name: info.name, path: info.path, color: freeColor(), logo: info.logo, logoSrc: info.logoSrc, mode: info.logo ? 'auto' : 'mono', agent: ui.lastAgent || firstInstalled() });
+  save(); renderSidebar(); projPop(id);
+}
+
+/* Paleta de comandos */
+const pal = $('pal'), palq = $('palq');
+const palState = { mode: 'cmd', idx: 0, items: [], project: 'mesa', agent: null };
+function openPalette(mode) {
+  closePop();
+  palState.mode = mode; palState.idx = 0; palState.project = ui.filter || curPid(); palState.agent = agentFor(palState.project); palState.perm = permFor(palState.project);
+  palq.value = mode === 'grep' ? grepState.q : '';
+  if (!pal.open) pal.showModal();
+  if (mode === 'grep') { runGrep(); palq.select(); } else renderPalette();
+  palq.focus();
+}
+function renderPalette() {
+  const isNew = palState.mode === 'new';
+  const pn = P(curPid()).name;
+  palq.placeholder = isNew ? 'O que o agente deve fazer?' : palState.mode === 'file' ? `Abrir arquivo do ${pn}` : palState.mode === 'grep' ? `Buscar em todos os arquivos do ${pn}` : 'Buscar tarefa ou executar um comando';
+  $('pal-new').className = 'pal-new';
+  if (palState.mode === 'file') return renderFiles();
+  if (palState.mode === 'grep') return renderGrep();
+  $('pal-new').hidden = !isNew; $('pal-list').hidden = isNew;
+  if (isNew) {
+    const ag = palState.agent, pn = P(palState.project).name;
+    const agents = AGENT_ORDER.filter(isInstalled);
+    $('pal-new').innerHTML = `<div class="pal-row"><span>Projeto</span><div class="seg" role="group" aria-label="Projeto">${projects.map(p => `<button data-act="pal-proj" data-id="${p.id}" aria-pressed="${p.id === palState.project}">${esc(p.name)}</button>`).join('')}</div></div>
+      ${agents.length ? `<div class="pal-row"><span>Agente</span><div class="seg" role="group" aria-label="Agente">${agents.map(id => `<button class="ag" data-act="pal-agent" data-id="${id}" aria-pressed="${id === ag}">${agentMark(id, 13)}${esc(agentName(id))}</button>`).join('')}</div></div>
+      ${hasPerms(ag) ? `<div class="pal-row"><span>Modo</span><div class="seg" role="group" aria-label="Modo de permissão">${PERM_ORDER.map(m => `<button data-act="pal-perm" data-v="${m}" aria-pressed="${m === palState.perm}" title="${esc(PERMS[m].desc)}">${PERMS[m].short}</button>`).join('')}</div></div>` : ''}
+      <p class="pal-hint">${hasPerms(ag) ? esc(PERMS[palState.perm].desc) + ' ' : ''}Enter inicia <code>${esc(AGENTS[ag].cmd)}</code> num worktree novo do ${esc(pn)}.${agents.length > 1 ? ' ⌥Tab troca o agente.' : ''}</p>`
+      : `<p class="pal-warn">Nenhum agente encontrado nesta máquina. Instale o Claude Code (<code>npm i -g @anthropic-ai/claude-code</code>) ou o Codex (<code>brew install codex</code>) e abra esta janela de novo.</p>`}`;
+    return;
+  }
+  const q = norm(palq.value.trim()), t = cur();
+  const actions = [
+    { label: 'Nova tarefa', hint: '⌘N', run: () => openPalette('new'), keep: true },
+    { label: 'Abrir arquivo do projeto', hint: '⌘P', run: () => openPalette('file'), keep: true },
+    { label: 'Buscar em todos os arquivos', hint: '⇧⌘F', run: () => openPalette('grep'), keep: true },
+    ...(t && activeFile(t) ? extEditors.map(x => ({ label: `Abrir ${baseName(activeFile(t).path)} no ${shortEd(x.name)}`, hint: x.id === (extEditor() || {}).id ? '⌥⌘O' : '', run: () => openExternal(x.id) })) : []),
+    { label: 'Ir para a próxima que precisa de você', hint: '⌘J', run: next },
+    ...(t ? [
+      { label: 'Renomear tarefa atual', hint: 'F2', run: () => startRename(t.id, 'side') },
+      { label: t.pinned ? 'Desafixar tarefa atual' : 'Fixar tarefa atual no topo', run: () => { t.pinned = !t.pinned; save(); vt(render); } }] : []),
+    ...(isReal(t) ? [t.running ? { label: 'Parar o agente desta tarefa', run: () => stopTask(t) } : { label: 'Retomar o agente desta tarefa', run: () => resumeTask(t) }] : []),
+    { label: ui.group === 'state' ? 'Agrupar tarefas por projeto' : 'Agrupar tarefas por estado', run: () => { ui.group = ui.group === 'state' ? 'project' : 'state'; save(); vt(render); } },
+    { label: 'Mostrar ou ocultar o painel de apoio', run: () => { ui.companion = !ui.companion; render(); } },
+    { label: 'Alternar aparência clara e escura', run: () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark') },
+    ...(T ? [] : [{ label: 'Restaurar dados de exemplo', run: () => { try { localStorage.removeItem(STORE); } catch (e) {} location.reload(); } }])
+  ].filter(a => norm(a.label).includes(q));
+  const found = tasks.filter(x => !x.archived && norm(x.title + ' ' + P(x.project).name).includes(q)).map(x => ({ label: x.title, proj: P(x.project), run: () => select(x.id) }));
+  palState.items = [...actions, ...found];
+  palState.idx = Math.min(palState.idx, Math.max(palState.items.length - 1, 0));
+  let h = '', i = 0;
+  if (actions.length) h += '<div class="pal-sec">Ações</div>';
+  for (const a of actions) h += `<button class="pal-item" role="option" data-act="pal-run" data-i="${i}" aria-selected="${i++ === palState.idx}"><span>${esc(a.label)}</span>${a.hint ? `<kbd>${a.hint}</kbd>` : ''}</button>`;
+  if (found.length) h += '<div class="pal-sec">Tarefas</div>';
+  for (const f of found) h += `<button class="pal-item" role="option" data-act="pal-run" data-i="${i}" aria-selected="${i++ === palState.idx}">${projIcon(f.proj, 16)}<span>${esc(f.label)}</span><small>${esc(f.proj.name)}</small></button>`;
+  $('pal-list').innerHTML = h || '<div class="pal-none">Nada encontrado. Tente o nome de uma tarefa ou de um projeto.</div>';
+  const selEl = $('pal-list').querySelector('[aria-selected="true"]');
+  if (selEl) selEl.scrollIntoView({ block: 'nearest' });
+}
+async function renderFiles() {
+  $('pal-new').hidden = true; $('pal-list').hidden = false;
+  const pid = curPid(), q = norm(palq.value.trim()).replace(/\s+/g, '');
+  const all = await projectFiles(pid);
+  if (palState.mode !== 'file') return;
+  let list;
+  if (!q) {
+    const recent = (ui.recent[pid] || []).filter(f => all.includes(f));
+    list = [...recent, ...all.filter(f => !recent.includes(f))].slice(0, 60);
+  } else {
+    list = all.map(f => [f, fuzzy(q, f)]).filter(x => x[1] >= 0).sort((a, b) => b[1] - a[1]).slice(0, 60).map(x => x[0]);
+  }
+  palState.items = list.map(f => ({ run: () => openFile(f) }));
+  palState.idx = Math.min(palState.idx, Math.max(list.length - 1, 0));
+  const recentSet = new Set(ui.recent[pid] || []);
+  $('pal-list').innerHTML = list.length ? list.map((f, i) => {
+    const name = f.split('/').pop(), dir = f.slice(0, -name.length).replace(/\/$/, '');
+    return `<button class="pal-item" role="option" data-act="pal-run" data-i="${i}" aria-selected="${i === palState.idx}">${icon('file', 15)}<span class="pf"><b>${esc(name)}</b>${dir ? `<small>${esc(dir)}</small>` : ''}</span>${!q && recentSet.has(f) ? '<small>recente</small>' : ''}</button>`;
+  }).join('') : `<div class="pal-none">${all.length ? 'Nenhum arquivo com esse nome.' : (P(pid).path ? 'Nenhum arquivo encontrado na pasta do projeto.' : 'Este projeto ainda não tem pasta. Adicione o projeto pela pasta para abrir arquivos.')}</div>`;
+  const selEl = $('pal-list').querySelector('[aria-selected="true"]');
+  if (selEl) selEl.scrollIntoView({ block: 'nearest' });
+}
+function runPalette(i) {
+  const it = palState.items[i];
+  if (!it) return;
+  if (!it.keep) pal.close();
+  it.run();
+}
+palq.addEventListener('input', () => { palState.idx = 0; palState.mode === 'grep' ? runGrep() : renderPalette(); });
+palq.addEventListener('keydown', e => {
+  if (palState.mode === 'new') {
+    if (e.key === 'Enter' && palq.value.trim() && palState.agent) { const v = palq.value.trim(); pal.close(); createTask(v, palState.project, palState.agent, palState.perm); }
+    else if (e.key === 'Tab' && e.altKey) {
+      e.preventDefault();
+      const list = AGENT_ORDER.filter(isInstalled); if (list.length < 2) return;
+      palState.agent = list[(list.indexOf(palState.agent) + (e.shiftKey ? list.length - 1 : 1)) % list.length]; renderPalette();
+    }
+    return;
+  }
+  if (e.key === 'Escape' && palq.value && (palState.mode === 'file' || palState.mode === 'grep')) {
+    e.preventDefault(); palq.value = ''; palState.idx = 0; palState.mode === 'grep' ? runGrep() : renderPalette();
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const n = palState.items.length; if (!n) return;
+    palState.idx = (palState.idx + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; renderPalette();
+  } else if (e.key === 'Enter') { e.preventDefault(); runPalette(palState.idx); }
+});
+pal.addEventListener('click', e => { if (e.target === pal) pal.close(); });
+
+/* Aparência */
+function setTheme(pref) {
+  const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.pref = pref;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  try { localStorage.setItem('proto-theme', pref); } catch (e) {}
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themeSet === pref));
+  try { retheme(); } catch (e) {}
+  if (window.__TAURI__) window.__TAURI__.window.getCurrentWindow().setTheme(pref === 'system' ? null : pref).catch(() => {});
+}
+setTheme(document.documentElement.dataset.pref);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (document.documentElement.dataset.pref === 'system') setTheme('system'); });
+
+/* Eventos */
+document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('#pop') && !e.target.closest(OPENERS)) closePop(); });
+document.addEventListener('click', e => {
+  if (e.target.closest('#rename')) return;
+  const th = e.target.closest('[data-theme-set]');
+  if (th) return setTheme(th.dataset.themeSet);
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  if (el.tagName === 'A') e.preventDefault();
+  const d = el.dataset, t = cur(), task = d.id && tasks.find(x => x.id === d.id);
+  switch (d.act) {
+    case 'select': if (e.detail === 2 && e.target.closest('.t-title')) startRename(d.id, 'side'); else select(d.id); break;
+    case 'rename-title': if (e.detail === 2) startRename(t.id, 'title'); break;
+    case 'filter': ui.filter = ui.filter === d.id ? null : d.id; renderSidebar(); break;
+    case 'collapse': ui.collapsed[d.k] = !ui.collapsed[d.k]; save(); renderSidebar(); break;
+    case 'toggle-sidebar': ui.sidebar = !ui.sidebar; render(); break;
+    case 'toggle-companion': ui.companion = !ui.companion; render(); break;
+    case 'tab': ui.tab = d.t; renderCompanion(); break;
+    case 'file': ui.file = +d.i; renderCompanion(); break;
+    case 'open-file': openFile(d.f); break;
+    case 'save-file': saveFile(); break;
+    case 'quick-open': openPalette('file'); break;
+    case 'resume': closePop(); { const x = task || t; if (x !== t) select(x.id); resumeTask(x); } break;
+    case 'stop': closePop(); stopTask(task || t); break;
+    case 'rm-wt': closePop(); removeWorktree(task); break;
+    case 'b-go': T.core.invoke('browser_go', { action: d.v }).catch(() => {}); break;
+    case 'update': installUpdate(); break;
+    case 'ask-term': answerPermission(t, 'terminal'); break;
+    case 'shell': toggleShell(t); break;
+    case 'onb-next': ob.step = 2; renderOnb(); break;
+    case 'onb-back': ob.step = 1; renderOnb(); break;
+    case 'onb-done': finishOnboarding(); break;
+    case 'onb-folder': finishOnboarding(); addProject(); break;
+    case 'sheet-close': sheet.close(); break;
+    case 'pf-font': settings().font = +d.v; for (const x of terms.values()) x.term.options.fontSize = +d.v; fitAll(); save(); renderPrefs(); break;
+    case 'pf-scan': openOnboarding(2, 'prefs'); break;
+    case 'pf-update': checkUpdate(true); break;
+    case 'grep-open': openPalette('grep'); break;
+    case 'grep-opt': grepState[d.v] = !grepState[d.v]; runGrep(); palq.focus(); break;
+    case 'ed-tab': cur().active = d.f; renderCompanion(); break;
+    case 'ed-close': closeTab(d.f); break;
+    case 'ed-discard': closeTab(cur().active, true); break;
+    case 'ed-keep': activeFile(cur()).closing = false; paintEdChrome(); break;
+    case 'ed-save-close': { const path = cur().active; saveFile(() => closeTab(path, true)); break; }
+    case 'ed-preview': activeFile(cur()).preview = d.v === '1'; renderCompanion(); break;
+    case 'ed-find': ed && ed.find(); break;
+    case 'ed-line': ed && ed.gotoLine(); break;
+    case 'ed-external': openExternal(); break;
+    case 'port': if (isReal(t)) { t.url = 'localhost:' + d.p; ui.tab = 'browser'; ui.companion = true; save(); render(); break; }
+      t.url = 'localhost:' + d.p + (t.page === 'cmv' && d.p === '3000' ? '/cmv?mes=2026-11' : ''); ui.tab = 'browser'; ui.companion = true; render(); break;
+    case 'pr': if (isReal(t)) openPR(t); else { t.pr = 'PR #231 aberto · verificações em andamento'; renderCompanion(); } break;
+    case 'pr-open': t.url = t.prUrl; ui.tab = 'browser'; renderCompanion(); break;
+    case 'answer': answer(d.v); break;
+    case 'deny': deny(); break;
+    case 'next': next(); break;
+    case 'palette': openPalette('cmd'); break;
+    case 'new': openPalette('new'); break;
+    case 'pal-run': runPalette(+d.i); break;
+    case 'pal-proj': palState.project = d.id; palState.agent = agentFor(d.id); palState.perm = permFor(d.id); renderPalette(); palq.focus(); break;
+    case 'pal-perm': palState.perm = d.v; renderPalette(); palq.focus(); break;
+    case 'perm-pop': permPop(task || t, d.id ? () => ({ x: innerWidth / 2 - 150, y: 120 }) : below(el)); break;
+    case 'set-perm': closePop(); setPerm(task || t, d.v); break;
+    case 'pal-agent': palState.agent = d.id; renderPalette(); palq.focus(); break;
+    case 'view': ui.popKey === 'view' ? closePop() : viewPop(); break;
+    case 'group': ui.group = d.v; save(); renderSidebar(); viewPop(); break;
+    case 'task-menu': ui.popKey === 'task:' + d.id ? closePop() : taskMenu(d.id, below(el)); break;
+    case 'rename': startRename(d.id, 'side'); break;
+    case 'pin': closePop(); task.pinned = !task.pinned; save(); vt(render); break;
+    case 'archive': closePop(); setArchived([task], true); break;
+    case 'unarchive': closePop(); setArchived([task], false); break;
+    case 'archive-done': setArchived(tasks.filter(x => x.state === 'done' && !x.archived && (!ui.filter || x.project === ui.filter)), true); break;
+    case 'move': closePop(); task.project = d.v; save(); vt(render); break;
+    case 'proj-edit': ui.popKey === 'proj:' + d.id ? closePop() : projPop(d.id); break;
+    case 'proj-add': addProject(); break;
+    case 'pe-agent': P(ui.popProj).agent = d.v; projChanged(true); break;
+    case 'pe-mode': {
+      const p = P(ui.popProj);
+      if (d.v === 'custom') { $('pe-file').click(); break; }
+      p.mode = d.v;
+      projChanged(true); break;
+    }
+    case 'pe-remove': { const id = ui.popProj; closePop(); projects = projects.filter(p => p.id !== id); if (ui.filter === id) ui.filter = null; save(); render(); break; }
+    case 'pop-close': closePop(); break;
+  }
+});
+document.addEventListener('click', e => { if (e.target.closest('.md-prev a')) e.preventDefault(); }, true);
+document.addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 'pe-name') { const p = P(ui.popProj); p.name = e.target.value.trim() || p.name; projChanged(false); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'pe-file' && e.target.files[0]) loadCustomLogo(e.target.files[0]);
+  else if (e.target.id === 'show-arch') { ui.showArchived = e.target.checked; save(); renderSidebar(); }
+});
+document.addEventListener('focusout', e => { if (e.target.id === 'rename') endRename(true); });
+document.addEventListener('contextmenu', e => {
+  const row = e.target.closest('.task'), pr = e.target.closest('.proj');
+  if (!row && !pr) return;
+  e.preventDefault();
+  if (row) taskMenu(row.dataset.id, () => ({ x: e.clientX, y: e.clientY })); else projPop(pr.dataset.id);
+});
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented) return;
+  const mod = e.metaKey || e.ctrlKey, key = e.key.toLowerCase();
+  if (e.target.id === 'b-url') {
+    if (e.key === 'Enter' && e.target.value.trim()) { const t = cur(); t.url = e.target.value.trim(); browserKey = ''; save(); e.target.blur(); renderCompanion(); }
+    if (!mod) return;
+  }
+  if (e.target.id === 'rename') { if (e.key === 'Enter') endRename(true); else if (e.key === 'Escape') endRename(false); return; }
+  if (mod && key === 'k') { e.preventDefault(); pal.open ? pal.close() : openPalette('cmd'); return; }
+  if (mod && key === 'j') { e.preventDefault(); next(); return; }
+  if (mod && key === ',') { e.preventDefault(); openPrefs(); return; }
+  if (e.ctrlKey && e.code === 'Backquote') { e.preventDefault(); toggleShell(cur()); return; }
+  if (mod && key === 'p') { e.preventDefault(); pal.open && palState.mode === 'file' ? pal.close() : openPalette('file'); return; }
+  if (mod && key === 's' && ui.tab === 'editor') { e.preventDefault(); saveFile(); return; }
+  if (mod && e.shiftKey && key === 'f') { e.preventDefault(); pal.open && palState.mode === 'grep' ? pal.close() : openPalette('grep'); return; }
+  if (mod && e.altKey && e.code === 'KeyO') { e.preventDefault(); openExternal(); return; }
+  const af = ui.tab === 'editor' && ui.companion && !pal.open ? activeFile(cur()) : null;
+  if (mod && af && !af.preview && ed && (key === 'f' || key === 'l')) { e.preventDefault(); key === 'f' ? ed.find() : ed.gotoLine(); return; }
+  if (pal.open) return;
+  if (e.key === 'Escape' && !pop.hidden) { closePop(); return; }
+  if (e.key === 'Escape' && cur() && cur().ask && cur().ask.real) { e.preventDefault(); deny(); return; }
+  if (e.target.closest && e.target.closest('.cm-editor, .xterm')) return;
+  if (e.key === 'F2') { e.preventDefault(); startRename(ui.sel, 'side'); return; }
+  if (e.target.classList.contains('task') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(e.target.dataset.id); return; }
+  if (e.key === 'Enter') {
+    const t = cur();
+    if (!t) return;
+    if (e.target.id === 'ask-input') { if (e.target.value.trim()) answer(e.target.value.trim()); return; }
+    if (isReal(t) && !t.running && t.cwd && !t.removed && !e.target.closest('button, input, textarea, a, #pop')) { e.preventDefault(); resumeTask(t); return; }
+    if (t.ask && t.ask.type === 'permission' && !e.target.closest('button, input, textarea, a, #pop')) { e.preventDefault(); answer('uma vez'); }
+  }
+});
+new MutationObserver(syncBrowser).observe(pop, { attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(syncBrowser).observe(pal, { attributes: true, attributeFilter: ['open'] });
+new ResizeObserver(fitAll).observe($('xterm-host'));
+new ResizeObserver(fitAll).observe($('shell-host'));
+new MutationObserver(syncBrowser).observe($('sheet'), { attributes: true, attributeFilter: ['open'] });
+new ResizeObserver(() => syncBrowser()).observe($('c-body'));
+addEventListener('beforeunload', () => { if (T) T.core.invoke('browser_hide').catch(() => {}); });
+mqMid.addEventListener('change', () => { ui.companion = !mqMid.matches; render(); });
+mqSmall.addEventListener('change', () => { ui.sidebar = !mqSmall.matches; render(); });
+
+if (T) T.core.invoke('detect_editors').then(list => { extEditors = list; if (ui.tab === 'editor') paintEdChrome(); }).catch(() => {});
+if (window.__TAURI__) {
+  window.__TAURI__.core.invoke('detect_agents').then(list => {
+    installed = Object.fromEntries(list.map(a => [a.id, a.path]));
+    render(); if (pal.open) renderPalette();
+    if (sheet.open && sheet.dataset.kind === 'onb' && ob.step === 1) renderOnb();
+    if (!ui.onboarded && !projects.length) openOnboarding(1);
+  }).catch(() => {});
+}
+const qp = new URLSearchParams(location.search);
+if (qp.get('agents') != null) installed = Object.fromEntries(qp.get('agents').split(',').filter(Boolean).map(a => [a, '/usr/local/bin/' + a]));
+if (T && !qp.get('demo')) { tasks.length = 0; ui.sel = null; }
+if (!qp.has('fresh')) load();
+if (qp.get('tab')) ui.tab = qp.get('tab');
+if (qp.get('group')) ui.group = qp.get('group');
+render();
+const demo = qp.get('demo');
+if (demo === 'approved') answer('uma vez');
+if (demo === 'palette') openPalette('cmd');
+if (demo === 'new') openPalette('new');
+if (demo === 'project') projPop('mesa');
+if (demo === 'menu') taskMenu('pag', below(document.querySelector('.task[data-id="pag"]')));
+if (demo === 'view') viewPop();
+if (demo === 'editor') { openFile('README.md'); openFile('apps/custos/models/entrada.py'); openFile('apps/custos/services/cmv.py'); }
+if (demo === 'find') { openFile('apps/custos/services/cmv.py'); requestAnimationFrame(() => { ed.find(); const i = document.querySelector('.cm-search input[name=search]'); i.value = 'frete'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }); }
+if (demo === 'line') { openFile('apps/custos/services/cmv.py'); requestAnimationFrame(() => ed.gotoLine()); }
+if (demo === 'md') { openFile('README.md'); activeFile(cur()).preview = true; renderCompanion(); }
+if (demo === 'grep') { openPalette('grep'); palq.value = qp.get('q') || 'frete'; runGrep(); }
+if (demo === 'close') { openFile('apps/custos/services/cmv.py'); const f = activeFile(cur()); f.dirty = true; f.closing = true; renderCompanion(); }
+if (demo === 'files') { ui.recent.mesa = ['apps/custos/models/entrada.py', 'apps/custos/services/cmv.py']; openPalette('file'); if (qp.get('q')) { palq.value = qp.get('q'); renderPalette(); } }
+if (demo === 'rename') startRename('nfe', 'side');
+</script>
+</body>
+</html>
