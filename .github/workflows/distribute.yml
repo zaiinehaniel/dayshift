@@ -1,0 +1,61 @@
+# Quando uma versão é publicada: atualiza o cask do Homebrew (zaiinehaniel/homebrew-tap) e o pacote do npm.
+# Segredos: HOMEBREW_TAP_TOKEN (token com escrita no repo homebrew-tap) e NPM_TOKEN (token de publicação do npm).
+name: distribute
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag da versão (ex. v0.1.0)
+        required: true
+
+jobs:
+  homebrew:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Monta o cask com os sha256 dos .dmg
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${TAG#v}"
+          mkdir dmg
+          gh release download "$TAG" --pattern '*.dmg' --dir dmg
+          arm=$(sha256sum "dmg/Dayshift_${version}_aarch64.dmg" | cut -d' ' -f1)
+          intel=$(sha256sum "dmg/Dayshift_${version}_x64.dmg" | cut -d' ' -f1)
+          sed -e "s/VERSION/$version/" -e "s/SHA_ARM/$arm/" -e "s/SHA_INTEL/$intel/" packaging/homebrew/dayshift.rb > dayshift.rb
+      - name: Envia para o tap
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          git clone "https://x-access-token:${TOKEN}@github.com/zaiinehaniel/homebrew-tap.git" tap
+          mkdir -p tap/Casks && cp dayshift.rb tap/Casks/dayshift.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/dayshift.rb
+          git diff --cached --quiet || git commit -m "dayshift ${TAG#v}" && git push
+
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Publica o instalador com a versão do app
+        working-directory: npm
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm version "${TAG#v}" --no-git-tag-version --allow-same-version
+          npm publish --access public --provenance
+    permissions:
+      contents: read
+      id-token: write

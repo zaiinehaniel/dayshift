@@ -7,6 +7,18 @@
 Cada tarefa é um pedido para o seu agente (Claude Code, Codex, Gemini CLI ou OpenCode). O Dayshift cria um
 worktree e uma branch só para ela, abre o agente lá dentro e avisa quando ele precisa de você.
 
+## Instalar
+
+Precisa de macOS 13 ou mais novo e de pelo menos um agente instalado (Claude Code, Codex, Gemini CLI ou OpenCode).
+
+```bash
+brew install --cask zaiinehaniel/tap/dayshift   # Homebrew
+npx dayshift                                    # npm (instala e abre)
+curl -fsSL https://raw.githubusercontent.com/zaiinehaniel/dayshift/main/install.sh | bash
+```
+
+Depois disso ele se atualiza sozinho.
+
 ## O que ele faz
 
 - **Tarefas em paralelo**: cada uma no próprio worktree `.worktrees/<tarefa>` e na branch `tarefa/<tarefa>`,

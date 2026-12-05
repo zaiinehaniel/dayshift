@@ -52,7 +52,8 @@
     "category": "DeveloperTool",
     "copyright": "Dayshift · MIT",
     "macOS": {
-      "minimumSystemVersion": "13.0"
+      "minimumSystemVersion": "13.0",
+      "signingIdentity": "-"
     }
   },
   "plugins": {

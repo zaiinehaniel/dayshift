@@ -1,0 +1,33 @@
+{
+  "name": "dayshift",
+  "version": "0.1.0",
+  "description": "Instala e abre o Dayshift: seus agentes de código (Claude Code, Codex) em tarefas paralelas, num app nativo para Mac.",
+  "type": "module",
+  "bin": {
+    "dayshift": "bin/dayshift.js"
+  },
+  "files": [
+    "bin"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "ai-agents",
+    "macos",
+    "worktree",
+    "terminal"
+  ],
+  "homepage": "https://github.com/zaiinehaniel/dayshift",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zaiinehaniel/dayshift.git",
+    "directory": "npm"
+  },
+  "license": "MIT"
+}
