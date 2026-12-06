@@ -1,6 +1,6 @@
 {
   "name": "dayshift",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Instala e abre o Dayshift: seus agentes de código (Claude Code, Codex) em tarefas paralelas, num app nativo para Mac.",
   "type": "module",
   "bin": {
