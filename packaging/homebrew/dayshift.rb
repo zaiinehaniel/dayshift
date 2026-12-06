@@ -19,6 +19,7 @@ cask "dayshift" do
   depends_on macos: :ventura
 
   app "Dayshift.app"
+  binary "#{appdir}/Dayshift.app/Contents/Resources/dayshift"
 
   # Ainda sem assinatura da Apple: tira a quarentena antes de mover o app, para o macOS abrir sem aviso.
   preflight_steps do

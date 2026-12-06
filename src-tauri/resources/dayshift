@@ -1,0 +1,28 @@
+#!/bin/sh
+# Comando `dayshift` do terminal. Vem dentro do Dayshift.app; o Homebrew, o npm e o install.sh o põem no PATH.
+#
+#   dayshift                     abre o app
+#   dayshift .                   abre o projeto desta pasta (adiciona se for novo) e a janela de tarefa nova
+#   dayshift . corrige o login   cria a tarefa direto, com o agente e o modo do projeto
+#   dayshift --na-pasta . …      a tarefa roda na pasta do projeto, sem branch
+set -e
+
+usage() { sed -n '4,8s/^# \{0,1\}//p' "$0"; }
+enc() { /usr/bin/osascript -l JavaScript -e 'function run(a) { return encodeURIComponent(a[0]) }' "$1"; }
+
+here=0 dir= task=
+for arg in "$@"; do
+  case "$arg" in
+    -h|--help) usage; exit 0 ;;
+    --na-pasta) here=1 ;;
+    *) if [ -z "$dir" ] && [ -z "$task" ] && [ -d "$arg" ]; then dir=$arg; else task="${task:+$task }$arg"; fi ;;
+  esac
+done
+
+if [ -z "$dir" ] && [ -z "$task" ] && [ "$here" = 0 ]; then
+  exec /usr/bin/open -b sh.dayshift.app
+fi
+path=$(cd "${dir:-.}" && pwd -P)
+url="dayshift://open?path=$(enc "$path")&here=$here"
+[ -n "$task" ] && url="$url&task=$(enc "$task")"
+/usr/bin/open "$url" 2>/dev/null || { echo "O Dayshift não está instalado. Instale com: brew install --cask zaiinehaniel/tap/dayshift" >&2; exit 1; }

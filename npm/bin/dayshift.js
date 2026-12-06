@@ -54,10 +54,19 @@ async function install({ force = false } = {}) {
   }
 }
 function open(app) { spawnSync('/usr/bin/open', [app], { stdio: 'inherit' }); }
+// `dayshift .` e `dayshift . texto da tarefa`: repassa para o comando que vem dentro do app.
+async function cli(args) {
+  let app = installedAt() || await install();
+  let sh = join(app, 'Contents/Resources/dayshift');
+  if (!existsSync(sh)) { app = await install({ force: true }); sh = join(app, 'Contents/Resources/dayshift'); }
+  process.exitCode = spawnSync(sh, args, { stdio: 'inherit' }).status ?? 1;
+}
 
 const HELP = `Dayshift: seus agentes de código num só lugar.
 
   dayshift              instala (se faltar) e abre o app
+  dayshift .            abre o projeto desta pasta, para criar uma tarefa
+  dayshift . <tarefa>   cria a tarefa direto (--na-pasta: sem branch)
   dayshift update       baixa a versão mais nova
   dayshift uninstall    remove o app (suas tarefas e ajustes ficam)
   dayshift --version    versão instalada`;
@@ -69,7 +78,7 @@ try {
   else if (cmd === 'update' || cmd === 'install') await install({ force: cmd === 'update' && process.argv.includes('--force') });
   else if (cmd === 'uninstall') { const app = installedAt(); if (app) { rmSync(app, { recursive: true, force: true }); console.log(`Removido: ${app}`); } else console.log('O Dayshift não está instalado.'); }
   else if (!cmd) open(installedAt() || await install());
-  else { console.error(`Comando desconhecido: ${cmd}\n\n${HELP}`); process.exit(1); }
+  else await cli(process.argv.slice(2));
 } catch (e) {
   console.error('Não deu certo: ' + e.message);
   process.exit(1);

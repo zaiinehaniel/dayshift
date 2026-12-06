@@ -523,7 +523,7 @@ label.ob-row:hover { background: var(--fill); }
 .pal-row { flex: 1 1 100%; display: flex; align-items: center; gap: 12px; }
 .pal-row > span { width: 52px; flex: none; font-size: 12px; color: var(--text2); }
 .pal-row .seg { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.pal-row .seg button { flex: none; white-space: nowrap; }
+.pal-row .seg button { flex: none; padding: 0 10px; white-space: nowrap; }
 .seg button.ag { display: inline-flex; align-items: center; gap: 6px; }
 .pal-hint { flex: 1 1 100%; font-size: 12px; color: var(--text2); }
 .pal-hint code { font: 11.5px var(--mono); color: var(--text); }
@@ -892,7 +892,7 @@ function load() {
 function save() {
   try {
     localStorage.setItem(STORE, JSON.stringify({
-      projects: projects.map(p => ({ id: p.id, name: p.name, color: p.color, mode: p.mode, custom: p.custom, agent: p.agent, allow: p.allow, perm: p.perm,
+      projects: projects.map(p => ({ id: p.id, name: p.name, color: p.color, mode: p.mode, custom: p.custom, agent: p.agent, allow: p.allow, perm: p.perm, finish: p.finish,
         ...(baseProjects.some(b => b.id === p.id) ? {} : { path: p.path, logo: p.logo, logoSrc: p.logoSrc }) })),
       tasks: Object.fromEntries(tasks.map(t => [t.id, { title: t.title, project: t.project, pinned: !!t.pinned, archived: !!t.archived }])),
       real: tasks.filter(t => t.real).map(t => Object.fromEntries(REAL_KEYS.filter(k => t[k] != null).map(k => [k, t[k]]))),
@@ -1590,19 +1590,19 @@ setInterval(() => {
   }
 }, 60000);
 
-async function createRealTask(text, project, agent, perm = '') {
+async function createRealTask(text, project, agent, perm = '', inPlace = false) {
   const p = P(project);
   if (!p.path) { toast(`${p.name} ainda não tem pasta. Adicione o projeto pela pasta para criar tarefas nele.`); return; }
   const id = 't' + Date.now().toString(36);
   const slug = norm(text).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 4).join('-') || 'tarefa';
-  const t = { id, title: text, project, agent, perm, real: true, state: 'working', status: 'Criando worktree e branch', changedAt: Date.now(), mem: 0, ports: [], url: null, files: [], lines: [], branch: '', cwd: '', running: false };
+  const t = { id, title: text, project, agent, perm, real: true, state: 'working', status: inPlace ? 'Abrindo na pasta do projeto' : 'Criando worktree e branch', changedAt: Date.now(), mem: 0, ports: [], url: null, files: [], lines: [], branch: '', cwd: '', running: false };
   P(project).agent = agent; P(project).perm = perm; ui.lastAgent = agent;
   tasks.push(t); ui.filter = null; ui.sel = id; save(); render();
   try {
-    const place = await T.core.invoke('task_create', { root: p.path, slug });
+    const place = await T.core.invoke('task_create', { root: p.path, slug, inPlace });
     Object.assign(t, { cwd: place.cwd, repo: place.repo, branch: place.branch || '', base: place.base, baseRef: place.baseRef });
   } catch (e) {
-    setState(t, 'done', 'Não criou o worktree'); toast(String(e)); render(); return;
+    setState(t, 'done', inPlace ? 'Não abriu a pasta' : 'Não criou o worktree'); toast(String(e)); render(); return;
   }
   save();
   await startTask(t, { prompt: text });
@@ -1648,6 +1648,24 @@ async function loadFileDiff(t, path) {
   try { t.diffCache[path] = parseUnified(await T.core.invoke('task_file_diff', { cwd: t.cwd, base: t.base, path })); }
   catch (e) { t.diffCache[path] = String(e); }
   if (cur() === t && ui.tab === 'diff') renderCompanion();
+}
+/* Juntar na main: commit único na branch de onde a tarefa saiu, nesta máquina, sem PR. */
+const finishFor = pid => P(pid).finish === 'merge' ? 'merge' : 'pr';
+async function mergeTask(t) {
+  if (!t.repo || !t.branch || t.removed) return;
+  closePop();
+  if (t.running) {
+    stopTask(t);
+    for (let i = 0; i < 30 && t.running; i++) await new Promise(r => setTimeout(r, 100));
+  }
+  if (shells.has(shId(t))) { T.core.invoke('pty_kill', { id: shId(t) }).catch(() => {}); await new Promise(r => setTimeout(r, 300)); }
+  t.pr = 'Juntando…'; renderCompanionHead();
+  try {
+    toast(await T.core.invoke('task_merge', { repo: t.repo, cwd: t.cwd, branch: t.branch, baseRef: t.baseRef || null, message: t.title }));
+    Object.assign(t, { pr: 'Juntada na ' + (t.baseRef || 'main'), removed: true, archived: true, status: 'Juntada na ' + (t.baseRef || 'main') });
+    T.core.invoke('pty_forget', { id: t.id }).catch(() => {});
+    save(); render();
+  } catch (e) { t.pr = null; renderCompanionHead(); toast(String(e)); }
 }
 async function openPR(t) {
   t.pr = 'Enviando a branch…'; renderCompanionHead();
@@ -1963,6 +1981,7 @@ sheet.addEventListener('close', () => { if (sheet.dataset.kind === 'onb' && ob.f
 
 if (T) {
   T.event.listen('menu', e => command(String(e.payload)));
+  T.event.listen('open-url', () => takeOpenUrls());
   T.event.listen('pty-osc', ({ payload: { id, text } }) => {
     const t = tasks.find(x => x.id === id);
     if (t && /approv|permiss|aprov/i.test(text)) setState(t, 'needs', 'Quer sua aprovação');
@@ -2007,7 +2026,7 @@ function renderCompanionHead() {
   const t = cur();
   if (!t) { $('c-head').innerHTML = ''; return; }
   const add = t.files.reduce((n, f) => n + f[1], 0), del = t.files.reduce((n, f) => n + f[2], 0);
-  const pr = t.prUrl ? '<button class="btn plain" data-act="pr-open">Ver PR</button>' : t.pr ? `<span class="c-meta">${esc(t.pr)}</span>` : isReal(t) && !t.branch ? '' : '<button class="btn" data-act="pr">Criar PR</button>';
+  const pr = t.prUrl ? '<button class="btn plain" data-act="pr-open">Ver PR</button>' : t.pr ? `<span class="c-meta">${esc(t.pr)}</span>` : isReal(t) && (!t.branch || t.removed) ? '' : isReal(t) && finishFor(t.project) === 'merge' ? `<button class="btn" data-act="merge">Juntar na ${esc(t.baseRef || 'main')}</button>` : '<button class="btn" data-act="pr">Criar PR</button>';
   const meta = ui.tab === 'diff' && t.files.length ? `<span class="c-meta num">${t.files.length} ${t.files.length === 1 ? 'arquivo' : 'arquivos'} · <span class="add">+${add}</span> <span class="del">−${del}</span></span>${pr}` : '';
   const tab = (id, label) => `<button role="tab" data-act="tab" data-t="${id}" aria-selected="${ui.tab === id}">${label}</button>`;
   $('c-head').innerHTML = `<div class="seg" role="tablist" aria-label="Painel de apoio">${tab('browser', 'Navegador')}${tab('diff', 'Alterações' + (t.files.length ? ' ' + t.files.length : ''))}${tab('editor', 'Arquivo')}</div><span class="grow"></span>${meta}`;
@@ -2081,8 +2100,8 @@ function newTask({ id, title, project, agent, branch }) {
   return { id, title, project, agent, branch, created: true, state: 'working', status: 'Criando worktree e branch', when: '', mem: 180, ports: [], url: null, files: [],
     lines: [['user', title], ['run', `Iniciando ${agentName(agent)} num worktree novo`, 'esc para interromper']] };
 }
-function createTask(text, project, agent, perm) {
-  if (T) return createRealTask(text, project, agent, perm);
+function createTask(text, project, agent, perm, inPlace = false) {
+  if (T) return createRealTask(text, project, agent, perm, inPlace);
   const id = 'n' + Date.now().toString(36);
   const slug = norm(text).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 3).join('-') || 'nova';
   P(project).agent = agent; ui.lastAgent = agent;
@@ -2137,6 +2156,7 @@ function taskMenu(id, place) {
       : `<button class="menu-item" data-act="archive" data-id="${id}" ${t.state === 'done' ? '' : 'disabled title="Só tarefas prontas podem ser arquivadas"'}>${icon('archive', 15)}Arquivar</button>`}
     ${t.real && hasPerms(t.agent) ? `<button class="menu-item" data-act="perm-pop" data-id="${id}">${icon('chip', 15)}Modo: ${PERMS[t.perm || ''].name}…</button>` : ''}
     ${t.real ? `<div class="menu-sep"></div>${t.running ? `<button class="menu-item" data-act="stop" data-id="${id}">${icon('close', 15)}Parar agente</button>` : t.cwd && !t.removed ? `<button class="menu-item" data-act="resume" data-id="${id}">${icon('reload', 15)}Retomar agente</button>` : ''}
+      ${t.repo && t.branch && !t.removed ? `<button class="menu-item" data-act="merge" data-id="${id}">${icon('check', 15)}Juntar na ${esc(t.baseRef || 'main')}</button>` : ''}
       ${t.repo && !t.removed ? `<button class="menu-item" data-act="rm-wt" data-id="${id}" ${t.running ? 'disabled title="Pare o agente antes"' : ''}>${icon('archive', 15)}Remover worktree</button>` : ''}` : ''}
     <div class="menu-sep"></div><div class="menu-label">Mover para</div>
     ${others.map(p => `<button class="menu-item" data-act="move" data-id="${id}" data-v="${p.id}">${projIcon(p, 15)}${esc(p.name)}</button>`).join('')}`, 'menu', place);
@@ -2165,6 +2185,10 @@ function projPop(id, focusName) {
     <p class="pe-note">Tarefas novas deste projeto começam com ele. Muda sozinho quando você escolhe outro ao criar uma tarefa.</p>
     <h3>Modo de permissão</h3><select class="pe-sel" id="pe-perm" aria-label="Modo de permissão do projeto">${PERM_ORDER.map(m => `<option value="${m}"${m === permFor(id) ? ' selected' : ''}>${PERMS[m].name}</option>`).join('')}</select>
     <p class="pe-note">${esc(PERMS[permFor(id)].desc)}</p>` : ''}
+    ${p.path ? `<h3>Ao terminar uma tarefa</h3><div class="seg full" role="group" aria-label="Ao terminar uma tarefa">
+      <button data-act="pe-finish" data-v="pr" aria-pressed="${finishFor(id) === 'pr'}">Abrir PR</button>
+      <button data-act="pe-finish" data-v="merge" aria-pressed="${finishFor(id) === 'merge'}">Juntar na main</button></div>
+    <p class="pe-note">${finishFor(id) === 'merge' ? 'Junta as alterações direto na branch de onde a tarefa saiu, nesta máquina, em um commit.' : 'Envia a branch da tarefa para o GitHub e abre um pull request.'} Cada tarefa continua no próprio branch.</p>` : ''}
     <div class="pe-foot">${n ? '' : '<button class="btn plain danger" data-act="pe-remove">Remover</button>'}<span class="grow"></span><button class="btn primary" data-act="pop-close">Concluído</button></div>`,
     'sheet', () => ({ x: mqSmall.matches ? 8 : sb.right + 8, y: top - 46 }));
   ui.popProj = id;
@@ -2216,12 +2240,43 @@ async function addProject() {
   save(); renderSidebar(); projPop(id);
 }
 
+/* dayshift://open?path=…&task=…&here=1, do comando `dayshift` no terminal: abre o projeto da pasta
+   (adicionando se for novo) e cria a tarefa, ou abre a paleta de tarefa nova. */
+let agentsReady = false;
+const openQueue = [];
+async function takeOpenUrls() {
+  if (!T) return;
+  openQueue.push(...await T.core.invoke('take_open_urls').catch(() => []));
+  if (!agentsReady) return;
+  while (openQueue.length) await openFromUrl(openQueue.shift());
+}
+const trimSlash = x => x.replace(/\/+$/, '');
+async function openFromUrl(raw) {
+  let u; try { u = new URL(raw); } catch { return; }
+  const path = trimSlash(u.searchParams.get('path') || ''), text = (u.searchParams.get('task') || '').trim(), here = u.searchParams.get('here') === '1';
+  if (!path) return;
+  if (sheet.open) sheet.close();
+  if (pal.open) pal.close();
+  let p = projects.filter(x => x.path && (path === trimSlash(x.path) || path.startsWith(trimSlash(x.path) + '/')))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+  if (!p) {
+    try {
+      const info = await T.core.invoke('detect_project', { path });
+      p = { id: 'p-' + Date.now().toString(36), name: info.name, path: info.path, color: freeColor(), logo: info.logo, logoSrc: info.logoSrc, mode: info.logo ? 'auto' : 'mono', agent: ui.lastAgent || firstInstalled() };
+      projects.push(p); ui.onboarded = true; save(); toast(`${p.name} adicionado aos projetos.`);
+    } catch (e) { toast(String(e)); return; }
+  }
+  ui.filter = p.id; render();
+  if (text && agentFor(p.id)) createTask(text, p.id, agentFor(p.id), permFor(p.id), here);
+  else { openPalette('new'); if (here) { palState.inPlace = true; renderPalette(); } }
+}
+
 /* Paleta de comandos */
 const pal = $('pal'), palq = $('palq');
 const palState = { mode: 'cmd', idx: 0, items: [], project: 'mesa', agent: null };
 function openPalette(mode) {
   closePop();
-  palState.mode = mode; palState.idx = 0; palState.project = ui.filter || curPid(); palState.agent = agentFor(palState.project); palState.perm = permFor(palState.project);
+  palState.mode = mode; palState.idx = 0; palState.project = ui.filter || curPid(); palState.agent = agentFor(palState.project); palState.perm = permFor(palState.project); palState.inPlace = false;
   palq.value = mode === 'grep' ? grepState.q : '';
   if (!pal.open) pal.showModal();
   if (mode === 'grep') { runGrep(); palq.select(); } else renderPalette();
@@ -2241,7 +2296,8 @@ function renderPalette() {
     $('pal-new').innerHTML = `<div class="pal-row"><span>Projeto</span><div class="seg" role="group" aria-label="Projeto">${projects.map(p => `<button data-act="pal-proj" data-id="${p.id}" aria-pressed="${p.id === palState.project}">${esc(p.name)}</button>`).join('')}</div></div>
       ${agents.length ? `<div class="pal-row"><span>Agente</span><div class="seg" role="group" aria-label="Agente">${agents.map(id => `<button class="ag" data-act="pal-agent" data-id="${id}" aria-pressed="${id === ag}">${agentMark(id, 13)}${esc(agentName(id))}</button>`).join('')}</div></div>
       ${hasPerms(ag) ? `<div class="pal-row"><span>Modo</span><div class="seg" role="group" aria-label="Modo de permissão">${PERM_ORDER.map(m => `<button data-act="pal-perm" data-v="${m}" aria-pressed="${m === palState.perm}" title="${esc(PERMS[m].desc)}">${PERMS[m].short}</button>`).join('')}</div></div>` : ''}
-      <p class="pal-hint">${hasPerms(ag) ? esc(PERMS[palState.perm].desc) + ' ' : ''}Enter inicia <code>${esc(AGENTS[ag].cmd)}</code> num worktree novo do ${esc(pn)}.${agents.length > 1 ? ' ⌥Tab troca o agente.' : ''}</p>`
+      ${T ? `<div class="pal-row"><span>Onde</span><div class="seg" role="group" aria-label="Onde a tarefa roda"><button data-act="pal-place" data-v="" aria-pressed="${!palState.inPlace}" title="Uma cópia do projeto num branch só desta tarefa">Branch nova</button><button data-act="pal-place" data-v="1" aria-pressed="${!!palState.inPlace}" title="Direto na pasta do projeto, sem branch">Na pasta</button></div></div>` : ''}
+      <p class="pal-hint">${hasPerms(ag) ? esc(PERMS[palState.perm].desc) + ' ' : ''}Enter inicia <code>${esc(AGENTS[ag].cmd)}</code> ${palState.inPlace ? 'direto na pasta' : 'num worktree novo'} do ${esc(pn)}.${agents.length > 1 ? ' ⌥Tab troca o agente.' : ''}</p>`
       : `<p class="pal-warn">Nenhum agente encontrado nesta máquina. Instale o Claude Code (<code>npm i -g @anthropic-ai/claude-code</code>) ou o Codex (<code>brew install codex</code>) e abra esta janela de novo.</p>`}`;
     return;
   }
@@ -2304,7 +2360,7 @@ function runPalette(i) {
 palq.addEventListener('input', () => { palState.idx = 0; palState.mode === 'grep' ? runGrep() : renderPalette(); });
 palq.addEventListener('keydown', e => {
   if (palState.mode === 'new') {
-    if (e.key === 'Enter' && palq.value.trim() && palState.agent) { const v = palq.value.trim(); pal.close(); createTask(v, palState.project, palState.agent, palState.perm); }
+    if (e.key === 'Enter' && palq.value.trim() && palState.agent) { const v = palq.value.trim(); pal.close(); createTask(v, palState.project, palState.agent, palState.perm, palState.inPlace); }
     else if (e.key === 'Tab' && e.altKey) {
       e.preventDefault();
       const list = AGENT_ORDER.filter(isInstalled); if (list.length < 2) return;
@@ -2385,6 +2441,7 @@ document.addEventListener('click', e => {
     case 'ed-external': openExternal(); break;
     case 'port': if (isReal(t)) { t.url = 'localhost:' + d.p; ui.tab = 'browser'; ui.companion = true; save(); render(); break; }
       t.url = 'localhost:' + d.p + (t.page === 'cmv' && d.p === '3000' ? '/cmv?mes=2026-11' : ''); ui.tab = 'browser'; ui.companion = true; render(); break;
+    case 'merge': mergeTask(task || t); break;
     case 'pr': if (isReal(t)) openPR(t); else { t.pr = 'PR #231 aberto · verificações em andamento'; renderCompanion(); } break;
     case 'pr-open': t.url = t.prUrl; ui.tab = 'browser'; renderCompanion(); break;
     case 'answer': answer(d.v); break;
@@ -2395,6 +2452,7 @@ document.addEventListener('click', e => {
     case 'pal-run': runPalette(+d.i); break;
     case 'pal-proj': palState.project = d.id; palState.agent = agentFor(d.id); palState.perm = permFor(d.id); renderPalette(); palq.focus(); break;
     case 'pal-perm': palState.perm = d.v; renderPalette(); palq.focus(); break;
+    case 'pal-place': palState.inPlace = !!d.v; renderPalette(); palq.focus(); break;
     case 'perm-pop': permPop(task || t, d.id ? () => ({ x: innerWidth / 2 - 150, y: 120 }) : below(el)); break;
     case 'set-perm': closePop(); setPerm(task || t, d.v); break;
     case 'pal-agent': palState.agent = d.id; renderPalette(); palq.focus(); break;
@@ -2410,6 +2468,7 @@ document.addEventListener('click', e => {
     case 'proj-edit': ui.popKey === 'proj:' + d.id ? closePop() : projPop(d.id); break;
     case 'proj-add': addProject(); break;
     case 'pe-agent': P(ui.popProj).agent = d.v; projChanged(true); break;
+    case 'pe-finish': P(ui.popProj).finish = d.v === 'merge' ? 'merge' : undefined; projChanged(true); renderCompanionHead(); break;
     case 'pe-mode': {
       const p = P(ui.popProj);
       if (d.v === 'custom') { $('pe-file').click(); break; }
@@ -2485,7 +2544,7 @@ if (window.__TAURI__) {
     render(); if (pal.open) renderPalette();
     if (sheet.open && sheet.dataset.kind === 'onb' && ob.step === 1) renderOnb();
     if (!ui.onboarded && !projects.length) openOnboarding(1);
-  }).catch(() => {});
+  }).catch(() => {}).finally(() => { agentsReady = true; takeOpenUrls(); });
 }
 const qp = new URLSearchParams(location.search);
 if (qp.get('agents') != null) installed = Object.fromEntries(qp.get('agents').split(',').filter(Boolean).map(a => [a, '/usr/local/bin/' + a]));
