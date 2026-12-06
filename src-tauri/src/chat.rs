@@ -161,10 +161,16 @@ pub fn chat_send(chats: State<'_, Chats>, id: String, line: String) -> Result<()
     writeln!(s.stdin, "{line}").and_then(|_| s.stdin.flush()).map_err(|e| e.to_string())
 }
 
+#[derive(serde::Serialize)]
+pub struct History {
+    lines: Vec<String>,
+    more: bool,
+}
+
 /// A conversa já gravada de uma sessão (as linhas de usuário e do assistente), para redesenhar o chat
-/// depois de reabrir o app.
+/// depois de reabrir o app. Com `limit`, só as últimas linhas, a partir de um pedido seu.
 #[tauri::command]
-pub async fn chat_history(session: String) -> Result<Vec<String>, String> {
+pub async fn chat_history(session: String, limit: Option<usize>) -> Result<History, String> {
     if session.is_empty() || !session.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
         return Err("sessão inválida".into());
     }
@@ -179,20 +185,38 @@ pub async fn chat_history(session: String) -> Result<Vec<String>, String> {
         .find(|p| p.is_file())
         .ok_or("conversa não encontrada")?;
     let text = std::fs::read_to_string(file).map_err(|e| e.to_string())?;
-    let mut out: Vec<String> = text
-        .lines()
-        .filter(|l| l.contains("\"type\":\"user\"") || l.contains("\"type\":\"assistant\""))
-        .filter_map(|l| {
-            let v: serde_json::Value = serde_json::from_str(l).ok()?;
-            let ty = v.get("type")?.as_str()?;
-            let side = v.get("isSidechain").and_then(|x| x.as_bool()).unwrap_or(false);
-            ((ty == "user" || ty == "assistant") && !side).then(|| l.to_string())
-        })
-        .collect();
-    if out.len() > 3000 {
-        out.drain(..out.len() - 3000);
+    let limit = limit.unwrap_or(3000).min(3000);
+    // De trás para frente, e só decodifica as linhas que vão voltar: em sessões grandes
+    // o arquivo tem milhares de linhas que nunca chegam à tela.
+    let mut out: Vec<String> = Vec::new();
+    let mut more = false;
+    for l in text.lines().rev() {
+        if !(l.contains("\"type\":\"user\"") || l.contains("\"type\":\"assistant\"")) {
+            continue;
+        }
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(l) else { continue };
+        let ty = v.get("type").and_then(|x| x.as_str()).unwrap_or("");
+        let side = v.get("isSidechain").and_then(|x| x.as_bool()).unwrap_or(false);
+        if !(ty == "user" || ty == "assistant") || side {
+            continue;
+        }
+        if out.len() >= limit {
+            more = true;
+            break;
+        }
+        out.push(l.to_string());
     }
-    Ok(out)
+    // Começa num pedido seu, para não abrir com um resultado de ferramenta sem a chamada.
+    if more {
+        while let Some(l) = out.last() {
+            if l.contains("\"type\":\"user\"") && !l.contains("\"tool_result\"") {
+                break;
+            }
+            out.pop();
+        }
+    }
+    out.reverse();
+    Ok(History { lines: out, more })
 }
 
 #[derive(serde::Serialize)]
