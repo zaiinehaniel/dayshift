@@ -7,7 +7,7 @@ cask "dayshift" do
 
   url "https://github.com/zaiinehaniel/dayshift/releases/download/v#{version}/Dayshift_#{version}_#{arch}.dmg"
   name "Dayshift"
-  desc "Runs coding agents (Claude Code, Codex) in parallel tasks with native approvals"
+  desc "Runs Claude Code in parallel tasks with native approvals"
   homepage "https://github.com/zaiinehaniel/dayshift"
 
   livecheck do

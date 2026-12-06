@@ -1,7 +1,7 @@
 {
   "name": "dayshift",
   "version": "0.1.2",
-  "description": "Instala e abre o Dayshift: seus agentes de código (Claude Code, Codex) em tarefas paralelas, num app nativo para Mac.",
+  "description": "Instala e abre o Dayshift: o Claude Code em tarefas paralelas, num app nativo para Mac.",
   "type": "module",
   "bin": {
     "dayshift": "bin/dayshift.js"
@@ -17,7 +17,6 @@
   },
   "keywords": [
     "claude-code",
-    "codex",
     "ai-agents",
     "macos",
     "worktree",

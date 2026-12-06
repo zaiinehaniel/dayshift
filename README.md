@@ -2,14 +2,14 @@
 
 <h1 align="center">Dayshift</h1>
 
-<p align="center">Um lugar só para os seus agentes de código. Nativo para macOS, leve e 100% open source.</p>
+<p align="center">Um lugar só para orquestrar o Claude Code. Nativo para macOS, leve e 100% open source.</p>
 
-Cada tarefa é um pedido para o seu agente (Claude Code, Codex, Gemini CLI ou OpenCode). O Dayshift cria um
-worktree e uma branch só para ela, abre o agente lá dentro e avisa quando ele precisa de você.
+Cada tarefa é um pedido para o Claude Code. O Dayshift cria um worktree e uma branch só para ela, roda o
+Claude Code lá dentro como um chat e avisa quando ele precisa de você.
 
 ## Instalar
 
-Precisa de macOS 13 ou mais novo e de pelo menos um agente instalado (Claude Code, Codex, Gemini CLI ou OpenCode).
+Precisa de macOS 13 ou mais novo e do [Claude Code](https://claude.com/claude-code) instalado.
 
 ```bash
 brew install --cask zaiinehaniel/tap/dayshift   # Homebrew
@@ -33,24 +33,31 @@ Cada tarefa roda numa cópia do projeto, num branch só dela. Ao terminar, o Day
 
 - **Tarefas em paralelo**: cada uma no próprio worktree `.worktrees/<tarefa>` e na branch `tarefa/<tarefa>`,
   com os arquivos `.env` copiados do projeto.
-- **Estado de cada agente**: precisa de você, trabalhando ou pronta, com notificação do macOS. ⌘J pula para a
-  próxima que precisa de você. O Claude Code informa pelos próprios ganchos (sem mexer na sua configuração); o
-  Codex, pelo `notify`.
-- **Terminal de verdade** (xterm.js) para conversar com o agente como sempre.
-- **Aprovações com botões**: quando o Claude Code pede permissão, o pedido aparece num cartão (Permitir, Negar,
-  Sempre permitir no projeto) em vez de só no terminal.
-- **Terminal da tarefa** (⌃\`) na pasta dela, embaixo do agente. Arraste arquivos ou cole prints (⌘V) para o agente.
-- **Leve**: só a tarefa aberta desenha um terminal; agentes parados em Pronto são pausados depois de um tempo
+- **Claude Code como chat**: a conversa no visual da extensão do Claude Code, com skills e comandos no `/`,
+  arquivos no `@`, imagens coladas (⌘V) ou arrastadas, troca de modelo e de modo, e o Claude no Chrome ligado.
+- **Estado de cada tarefa**: precisa de você, trabalhando ou pronta, com notificação do macOS. ⌘J pula para a
+  próxima que precisa de você.
+- **Aprovações com botões**: permissões, planos e perguntas do Claude viram cartões, e dá para aprovar direto
+  pela barra lateral, sem abrir a tarefa.
+- **Voltar no tempo**: em qualquer mensagem sua, volte a conversa e os arquivos para antes dela.
+- **Fila**: mande o próximo pedido enquanto o agente trabalha; ele pega quando terminar.
+- **Versões**: rode o mesmo pedido em 2 ou 3 worktrees, compare e fique com a melhor.
+- **Receitas**: pedidos prontos com modo, no ⌘K e na nova tarefa.
+- **Uso do plano**: sessão de 5 h e semana do Claude na barra lateral; se o limite bater, a tarefa continua
+  sozinha quando liberar.
+- **Terminal da tarefa** (⌃\`) na pasta dela, embaixo do chat.
+- **Leve**: agentes parados em Pronto são pausados depois de um tempo
   (ajustável) e retomam a mesma conversa; editor, terminal e navegador só carregam quando usados.
 - **Jeito de Mac**: barra de menus completa, Ajustes (⌘,), número de pendências no Dock, ícone na barra de menus
   com quem precisa de você, e fechar a janela não para os agentes.
-- **Alterações**: o `git diff` da tarefa, arquivo por arquivo, e o PR com um clique (`gh`).
+- **Alterações e entrega**: o `git diff` da tarefa, arquivo por arquivo; o PR escrito pelo próprio agente, o
+  status do CI e juntar quando passar (`gh`).
 - **Editor embutido** (CodeMirror 6): ⌘P abre qualquer arquivo, ⇧⌘F busca no projeto, ⌘F e ⌘L, abas, prévia de
   Markdown, linhas mudadas marcadas na margem e ⌥⌘O para abrir no Cursor ou no VS Code.
 - **Navegador embutido** com a sessão do seu navegador padrão (Chrome, Brave, Edge, Arc ou Vivaldi): os cookies
   de cada site são importados na primeira visita, com a sua permissão no Keychain.
 - **Sessões retomáveis**: ao reabrir o app, as tarefas voltam pausadas e retomam a conversa do agente.
-- Claro e escuro, logo e agente por projeto, renomear, fixar, arquivar e agrupar tarefas.
+- Claro e escuro, logo por projeto, renomear, fixar, arquivar e agrupar tarefas.
 
 ## Rodando a partir do código
 
