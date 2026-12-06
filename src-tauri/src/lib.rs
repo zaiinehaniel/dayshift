@@ -1,4 +1,5 @@
 mod browser;
+mod chat;
 mod git;
 mod hooks;
 mod mac;
@@ -573,6 +574,7 @@ pub fn run() {
             detect_project, detect_agents, list_files, read_text_file, write_text_file,
             search_project, file_changes, detect_editors, open_external,
             scan_projects, save_paste, mac::set_attention, hooks::hook_answer,
+            chat::chat_read, chat::claude_commands,
             pty::pty_spawn, pty::pty_attach, pty::pty_detach, pty::pty_forget, pty::pty_write, pty::pty_resize, pty::pty_kill, pty::pty_stats,
             git::task_create, git::task_diff, git::task_file_diff, git::task_pr, git::task_remove, git::task_merge,
             take_open_urls,
