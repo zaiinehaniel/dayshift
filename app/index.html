@@ -489,18 +489,30 @@ html[data-theme="light"] { --syn-k: #ad3da4; --syn-s: #c4301b; --syn-c: #5d6c79;
 .st-btn i { width: 6px; height: 6px; border-radius: 50%; background: var(--green-text); }
 
 /* Claude Code como chat (visual na linha da extensão do Claude Code) */
+/* Tamanho do texto do chat (Ajustes ou ⌘+ e ⌘−): tudo no chat cresce junto a partir de --fs. */
+:root { --fs: 15px; }
 .chat { --claude: #d97757; --clay: #c6613f; --ok: #74c991; --bad: #c74e39; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-/* As cores do tema do Cursor, como a extensão aparece lá: Cursor Dark Classic no escuro, Cursor Light no claro. */
-html[data-theme="dark"] .chat { --x-bg: #141414; --text: #f5f5f5; --text2: #f5f5f5bd; --line: #f5f5f51f; --bg-elev: #191919; --bg-window: #191919; --fill: #f5f5f514; --fill2: #f5f5f51f; --accent-text: #8fbfff; --accent-fill: #1372da; --red-text: #ff7f7a; --x-code: #5bc6b3; --x-input-border: #f5f5f533; --x-ph: #f5f5f55c; }
-html[data-theme="light"] .chat { --x-bg: #fcfcfc; --text: #1c1c1c; --text2: #1c1c1cbd; --line: #1c1c1c1f; --bg-elev: #ffffff; --bg-window: #ffffff; --fill: #1c1c1c0d; --fill2: #1c1c1c14; --accent-text: #085ab2; --accent-fill: #1680f3; --red-text: #ad1f2a; --x-code: #008273; --x-input-border: #1c1c1c33; --x-ph: #1c1c1c5c; }
-.chat { --mono: Menlo, Monaco, "Courier New", monospace; background: var(--x-bg); color: var(--text); }
-.chat .msg-ai :not(pre) > code { color: var(--x-code); }
+/* Cores do macOS: as do próprio Dayshift, com o texto secundário e as bordas mais fortes para ler o dia todo.
+   No app (WebKit), a cor de destaque é a que você escolheu em Ajustes do Sistema. */
+html[data-theme="dark"] .chat { --x-bg: var(--bg-window); --text: rgba(255, 255, 255, .94); --text2: rgba(255, 255, 255, .7); --line: rgba(255, 255, 255, .14); --x-code: var(--text); --x-input-border: rgba(255, 255, 255, .18); --x-ph: rgba(255, 255, 255, .45); }
+html[data-theme="light"] .chat { --x-bg: var(--bg-window); --text: rgba(0, 0, 0, .88); --text2: rgba(0, 0, 0, .66); --line: rgba(0, 0, 0, .13); --x-code: var(--text); --x-input-border: rgba(0, 0, 0, .16); --x-ph: rgba(0, 0, 0, .42); }
+.chat { --accent-fill: var(--accent); }
+@supports (color: -apple-system-control-accent) { .chat { --accent-fill: -apple-system-control-accent; --accent-text: -apple-system-control-accent; } }
+/* Aumentar contraste (Acessibilidade do macOS): bordas e texto secundário no máximo. */
+@media (prefers-contrast: more) {
+  html[data-theme="dark"] .chat { --text: #fff; --text2: rgba(255, 255, 255, .86); --line: rgba(255, 255, 255, .32); --x-input-border: rgba(255, 255, 255, .4); }
+  html[data-theme="light"] .chat { --text: #000; --text2: rgba(0, 0, 0, .82); --line: rgba(0, 0, 0, .32); --x-input-border: rgba(0, 0, 0, .4); }
+}
+/* Reduzir movimento: nada gira nem pisca. */
+@media (prefers-reduced-motion: reduce) { .chat *, .chat *::before, .chat *::after { animation: none !important; transition: none !important; } }
+.chat { --mono: ui-monospace, "SF Mono", Menlo, monospace; background: var(--x-bg); color: var(--text); }
+.chat .msg-ai :not(pre) > code { color: var(--x-code); background: var(--fill2); }
 .chat .msg-ai a { color: var(--accent-text); }
 .chat .composer { border-color: var(--x-input-border); }
-.chat .composer textarea { font-size: 13px; }
+.chat .composer textarea { font-size: var(--fs); }
 .chat .composer textarea::placeholder { color: var(--x-ph); }
-.chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 20px 28px; font: 13px/1.6 var(--font); color: var(--text); }
-.chat-log > * { max-width: 680px; margin-left: auto; margin-right: auto; }
+.chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 20px 28px; font: var(--fs)/1.65 var(--font); color: var(--text); }
+.chat-log > * { max-width: calc(var(--fs) * 46); margin-left: auto; margin-right: auto; }
 .chat-log > * + * { margin-top: 8px; }
 .m-user > div { display: inline-block; max-width: 100%; padding: 4px 6px; border: .5px solid var(--line); border-radius: 6px; background: var(--bg-elev); white-space: pre-wrap; overflow-wrap: anywhere; }
 * + .m-user { margin-top: 18px !important; }
@@ -508,37 +520,38 @@ html[data-theme="light"] .chat { --x-bg: #fcfcfc; --text: #1c1c1c; --text2: #1c1
 .tl { position: relative; padding: 4px 0 4px 30px; }
 .tl + .tl { margin-top: 0 !important; }
 .tl::before { content: ""; position: absolute; left: 9px; top: 12px; z-index: 1; width: 7px; height: 7px; border-radius: 50%; background: var(--text2); }
-.tl.st-ok::before { background: var(--ok); } .tl.st-err::before { background: var(--bad); }
-.tl.st-run::before { background: var(--claude); animation: tlBlink 1s linear infinite; }
+.tl.st-ok::before { background: var(--text2); opacity: .55; } .tl.st-err::before { background: var(--bad); }
+.tl.st-run::before { background: var(--accent-fill); animation: tlBlink 1s linear infinite; }
 @keyframes tlBlink { 50% { opacity: .25; } }
-.chat .msg-ai.md-prev { flex: none; overflow: visible; padding: 0; font-size: 13px; }
+.chat .msg-ai.md-prev { flex: none; overflow: visible; padding: 0; font-size: var(--fs); }
 .chat .msg-ai.md-prev > * { max-width: none; }
 .chat .msg-ai > :last-child { margin-bottom: 0; }
+.chat .msg-ai > :first-child { margin-top: 0; }
 .chat .msg-ai code { padding: 1px 4px; border-radius: 4px; background: var(--fill2); font-size: .88em; }
 .chat .msg-ai pre code { padding: 0; background: none; }
 .msg-ai .pre { white-space: pre-wrap; }
 .tl-sum { display: flex; align-items: baseline; gap: 6px; min-width: 0; line-height: 1.6; }
-.tl-sum b { flex: none; font-weight: 700; }
+.tl-sum b { flex: none; font-weight: 600; }
 .tl-sum .grow { flex: 1; }
 .tl-arg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); font: .85em var(--mono); }
 .tl-arg a { color: var(--accent-text); text-decoration: none; } .tl-arg a:hover { text-decoration: underline; }
 .tl-arg.plain { font: inherit; }
-.tl-meta { flex: none; font-size: 11.5px; color: var(--text2); }
+.tl-meta { flex: none; font-size: calc(var(--fs) * 0.885); color: var(--text2); }
 .tl-meta .add { color: var(--green-text); } .tl-meta .del { color: var(--red-text); }
 .tl-box { margin: 6px 0 4px; border: .5px solid var(--line); border-radius: 5px; background: var(--bg-window); overflow: hidden; cursor: pointer; }
 .tl-box.static { cursor: auto; }
 .io { display: grid; grid-template-columns: 38px 1fr; border-top: .5px solid var(--line); }
 .io:first-child { border-top: 0; }
-.io-l { padding: 5px 4px 5px 8px; font: 10.5px/1.6 var(--mono); color: var(--text2); opacity: .7; }
+.io-l { padding: 5px 4px 5px 8px; font: calc(var(--fs) * 0.808)/1.6 var(--mono); color: var(--text2); opacity: .7; }
 .io-c { min-width: 0; padding: 4px 8px 4px 0; max-height: 64px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 48px, transparent 64px); }
 .tl-box.full .io-c { max-height: 420px; overflow: auto; -webkit-mask-image: none; }
-.io-c pre { margin: 0; font: 11.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.io-c pre { margin: 0; font: calc(var(--fs) * 0.885)/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
 .io-c.err pre { color: var(--red-text); }
-.tl-diff { max-height: 360px; overflow: auto; font: 11.5px/1.55 var(--mono); }
+.tl-diff { max-height: 360px; overflow: auto; font: calc(var(--fs) * 0.885)/1.55 var(--mono); }
 .dl { padding: 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
 .dl.dl-add { background: var(--add-bg); } .dl.dl-del { background: var(--del-bg); }
 .dl.dl-hd { height: 8px; }
-.tl-more { padding: 4px 10px; font-size: 11.5px; color: var(--text2); }
+.tl-more { padding: 4px 10px; font-size: calc(var(--fs) * 0.885); color: var(--text2); }
 .tl-md { margin: 6px 0 4px; padding: 8px 12px; border-left: 2px solid var(--line); }
 .todo { display: grid; gap: 2px; margin-top: 4px; }
 .td { display: flex; align-items: center; gap: 8px; color: var(--text2); }
@@ -547,20 +560,20 @@ html[data-theme="light"] .chat { --x-bg: #fcfcfc; --text: #1c1c1c; --text2: #1c1
 .td-box { width: 13px; height: 13px; flex: none; display: grid; place-items: center; border-radius: 3px; box-shadow: inset 0 0 0 1.2px var(--fill2); color: var(--ok); }
 .td-box .spin { width: 9px; height: 9px; }
 .c-spin { display: flex; align-items: center; gap: 9px; padding: 4px 0 4px 5px; color: var(--text2); }
-.c-spin i { opacity: .8; }
+.c-spin i { color: var(--text); }
 .c-spin .am { flex: none; animation: cSpark 2.4s linear infinite; }
 @keyframes cSpark { 50% { transform: rotate(180deg) scale(.82); } to { transform: rotate(360deg); } }
 /* Pensamento do Claude: recolhido, em itálico, com a setinha como na extensão. */
-.think > summary { display: inline-flex; align-items: center; gap: 4px; color: var(--text2); font-style: italic; opacity: .8; cursor: pointer; list-style: none; user-select: none; }
+.think > summary { display: inline-flex; align-items: center; gap: 4px; color: var(--text2); font-style: italic; cursor: pointer; list-style: none; user-select: none; }
 .think > summary::-webkit-details-marker { display: none; }
 .think > summary:hover { opacity: 1; }
 .th-chev { transition: transform .15s; }
-.think[open] .th-chev { transform: rotate(90deg); }
+.think[open] > summary .th-chev { transform: rotate(90deg); }
 .chat .th-body { margin-top: 4px; color: var(--text2); }
-.chat-note { text-align: center; font-size: 12px; color: var(--text2); }
+.chat-note { text-align: center; font-size: calc(var(--fs) * 0.923); color: var(--text2); }
 .chat-note.div { display: flex; align-items: center; gap: 10px; margin: 14px auto !important; }
 .chat-note.div::before, .chat-note.div::after { content: ""; flex: 1; height: .5px; background: var(--line); }
-.chat-note.err, .chat-note.mono { white-space: pre-wrap; text-align: left; font: 11.5px/1.5 var(--mono); }
+.chat-note.err, .chat-note.mono { white-space: pre-wrap; text-align: left; font: calc(var(--fs) * 0.885)/1.5 var(--mono); }
 .chat-note.err { color: var(--red-text); }
 .chat-log .ask { margin: 14px auto 4px; border: .5px solid var(--line); border-radius: 8px; box-shadow: none; animation: rise .22s var(--ease); }
 /* Permissão como na extensão: opções numeradas uma embaixo da outra, motivo da recusa e Esc para cancelar. */
@@ -569,12 +582,22 @@ html[data-theme="light"] .chat { --x-bg: #fcfcfc; --text: #1c1c1c; --text2: #1c1
 .x-opt { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 30px; padding: 5px 10px; border-radius: 6px; background: var(--fill); color: var(--text); text-align: left; }
 .x-opt:hover { background: var(--fill2); }
 .x-opt[aria-selected="true"] { background: var(--accent-fill); color: #fff; font-weight: 600; }
-.x-n { flex: none; width: 12px; font: 11.5px var(--mono); opacity: .7; }
+.x-n { flex: none; width: 12px; font: calc(var(--fs) * 0.885) var(--mono); opacity: .7; }
 .ask .x-opt code { display: inline; margin: 0; padding: 0 4px; max-height: none; border-radius: 4px; background: rgba(127, 127, 127, .2); font-size: .9em; white-space: normal; }
-.x-reject { width: 100%; height: 30px; margin-top: 8px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font: 13px var(--font); outline: none; }
+.x-reject { width: 100%; height: 30px; margin-top: 8px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font: var(--fs) var(--font); outline: none; }
 .x-reject:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .x-reject::placeholder { color: var(--text2); }
-.x-hints { margin-top: 8px; font-size: 11.5px; color: var(--text2); }
+.x-hints { margin-top: 8px; font-size: calc(var(--fs) * 0.885); color: var(--text2); }
+/* Destaque para ler o dia todo: seu pedido em azul, negrito e títulos mais fortes, links sublinhados. */
+.chat .m-user > div { padding: 6px 11px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--accent-fill) 22%, transparent); }
+.chat .md-prev h1 { font-size: calc(var(--fs) * 1.4); } .chat .md-prev h2 { font-size: calc(var(--fs) * 1.22); } .chat .md-prev h3 { font-size: calc(var(--fs) * 1.08); }
+.chat .md-prev strong, .chat .md-prev b { color: var(--text); font-weight: 600; }
+.chat .md-prev h1, .chat .md-prev h2, .chat .md-prev h3 { font-weight: 600; }
+.chat .md-prev a { text-decoration: underline; text-decoration-thickness: 1px; }
+.chat .md-prev table { font-size: calc(var(--fs) * .93); }
+.chat .md-prev blockquote { color: var(--text2); border-left-color: var(--accent-fill); }
+.chat .ask code { font-size: calc(var(--fs) * .92); }
+.chat .io-l { opacity: 1; }
 /* Copiar a mensagem ou a resposta inteira. */
 .tl.txt { position: relative; }
 .m-cp { position: absolute; top: 2px; right: 28px; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: var(--text2); opacity: 0; transition: opacity .12s; }
@@ -582,43 +605,41 @@ html[data-theme="light"] .chat { --x-bg: #fcfcfc; --text: #1c1c1c; --text2: #1c1
 .m-user:hover .m-cp, .tl.txt:hover > .m-cp, .m-cp:focus-visible { opacity: 1; }
 .m-cp:hover { background: var(--fill); color: var(--text); }
 /* Passos do subagente dentro do card. */
-.sub { display: grid; gap: 1px; margin: 6px 0 4px; padding-left: 2px; font-size: 12px; color: var(--text2); }
+.sub { display: grid; gap: 1px; margin: 6px 0 4px; padding-left: 2px; font-size: calc(var(--fs) * 0.923); color: var(--text2); }
 .sub-s { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .sub-s::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--text2); opacity: .6; }
 .sub-s.ok::before { background: var(--ok); opacity: 1; } .sub-s.err::before { background: var(--bad); opacity: 1; }
 .sub-s.run::before { background: var(--claude); opacity: 1; animation: tlBlink 1s linear infinite; }
 .sub-s b { flex: none; font-weight: 600; color: var(--text); }
 .sub-s span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: .92em; }
-.sub-n { opacity: .8; }
+.sub-n { color: var(--text2); }
 /* Esforço e pensamento na barra da caixa. */
-.cp-chip.off { opacity: .55; }
-.eff-bars rect { fill: currentColor; opacity: .25; } .eff-bars rect.on { opacity: 1; }
 /* Edição pedindo permissão: o diff no próprio cartão. */
-.x-perm .x-file { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; font: 12px var(--mono); }
+.x-perm .x-file { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; font: calc(var(--fs) * 0.923) var(--mono); }
 .x-perm .x-file .grow { flex: 1; }
 .x-perm .tl-box { margin: 6px 0 0; }
 /* Copiar nos blocos de código, ir para o fim e o resumo do modo foco. */
 .chat .msg-ai pre { position: relative; }
-.c-copy { position: absolute; top: 6px; right: 6px; height: 22px; padding: 0 8px; border-radius: 5px; background: var(--bg-elev); color: var(--text2); font: 11.5px var(--font); box-shadow: 0 0 0 .5px var(--line); opacity: 0; transition: opacity .12s; }
+.c-copy { position: absolute; top: 6px; right: 6px; height: 22px; padding: 0 8px; border-radius: 5px; background: var(--bg-elev); color: var(--text2); font: calc(var(--fs) * 0.885) var(--font); box-shadow: 0 0 0 .5px var(--line); opacity: 0; transition: opacity .12s; }
 .chat .msg-ai pre:hover .c-copy, .c-copy:focus-visible { opacity: 1; }
 .c-copy:hover { color: var(--text); }
 .c-down { position: absolute; left: 50%; bottom: calc(100% + 12px); z-index: 2; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; display: grid; place-items: center; background: var(--bg-elev); color: var(--text2); box-shadow: var(--shadow-pop); }
 .c-down:hover { color: var(--text); }
 .c-down[hidden] { display: none; }
-.f-sum { font-size: 12px; color: var(--text2); }
+.f-sum { font-size: calc(var(--fs) * 0.923); color: var(--text2); }
 .cp-chip.on { background: var(--fill2); color: var(--text); }
-.composer { --cp-accent: var(--clay); position: relative; flex: none; display: flex; flex-direction: column; width: calc(100% - 32px); max-width: 680px; margin: 0 auto 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-elev); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+.composer { --cp-accent: var(--accent-fill); position: relative; flex: none; display: flex; flex-direction: column; width: calc(100% - 32px); max-width: calc(var(--fs) * 46); margin: 0 auto 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-elev); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
 .chat[data-mode="plan"] .composer { --cp-accent: var(--accent-fill); border-color: color-mix(in srgb, var(--accent) 75%, transparent); }
 .chat[data-mode="acceptEdits"] .composer { border-color: color-mix(in srgb, var(--claude) 80%, transparent); }
 .chat[data-mode="bypassPermissions"] .composer { --cp-accent: #c74e39; border-color: color-mix(in srgb, #c74e39 70%, transparent); }
 .composer { transition: border-color .15s, box-shadow .15s; }
 .composer:focus-within { border-color: color-mix(in srgb, var(--cp-accent) 80%, transparent); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
-.composer textarea { display: block; min-height: 44px; max-height: 240px; padding: 12px 14px 8px; border: 0; background: none; color: var(--text); font: 13.5px/1.5 var(--font); resize: none; outline: none; }
+.composer textarea { display: block; min-height: 44px; max-height: 240px; padding: 12px 14px 8px; border: 0; background: none; color: var(--text); font: calc(var(--fs) * 1.038)/1.5 var(--font); resize: none; outline: none; }
 .composer textarea::placeholder { color: var(--text2); }
 .cp-bar { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 8px; border-top: .5px solid var(--line); }
 .cp-chips { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .cp-bar .grow { flex: 1; }
-.cp-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border-radius: 7px; color: var(--text2); font-size: 12.5px; white-space: nowrap; }
+.cp-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border-radius: 6px; color: var(--text2); font-size: calc(var(--fs) * 0.962); white-space: nowrap; }
 .cp-chip:hover { background: var(--fill); color: var(--text); }
 .cp-chip.mode { background: var(--fill2); color: var(--text); font-weight: 500; }
 .cp-chip .ic, .cp-chip .am { flex: none; }
@@ -628,50 +649,50 @@ html[data-theme="light"] .chat { --x-bg: #fcfcfc; --text: #1c1c1c; --text2: #1c1
 .cc-skills { margin-top: 14px !important; border-radius: 14px; overflow: hidden; background: var(--bg-elev); box-shadow: 0 8px 28px rgba(0, 0, 0, .1), 0 0 0 .5px var(--line); animation: rise .22s var(--ease); }
 .sk-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 12px; border-bottom: .5px solid var(--line); }
 .sk-head .ac-tile { width: 34px; height: 34px; border-radius: 10px; }
-.sk-head b { display: block; font-size: 14px; font-weight: 600; }
-.sk-head small { font-size: 12px; color: var(--text2); }
-.sk-head input { margin-left: auto; width: 180px; height: 28px; padding: 0 10px; border: .5px solid var(--line); border-radius: 8px; background: var(--fill); color: var(--text); font: 12.5px var(--font); outline: none; }
+.sk-head b { display: block; font-size: calc(var(--fs) * 1.077); font-weight: 600; }
+.sk-head small { font-size: calc(var(--fs) * 0.923); color: var(--text2); }
+.sk-head input { margin-left: auto; width: 180px; height: 28px; padding: 0 10px; border: .5px solid var(--line); border-radius: 8px; background: var(--fill); color: var(--text); font: calc(var(--fs) * 0.962) var(--font); outline: none; }
 .sk-head input:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
 .cc-skills .sk-list { max-height: 360px; overflow-y: auto; padding: 6px; }
-.cc-skills .sk-empty { padding: 18px; text-align: center; font-size: 12px; color: var(--text2); }
+.cc-skills .sk-empty { padding: 18px; text-align: center; font-size: calc(var(--fs) * 0.923); color: var(--text2); }
 .cp-side { display: flex; align-items: center; gap: 2px; }
 .cp-ib { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: var(--text2); }
 .cp-ib:hover { background: var(--fill); color: var(--text); }
-.cp-ctx { display: inline-flex; align-items: center; gap: 6px; height: 24px; margin-right: 2px; padding: 0 8px; border-radius: 7px; background: var(--fill); font-size: 11.5px; color: var(--text2); cursor: default; }
+.cp-ctx { display: inline-flex; align-items: center; gap: 6px; height: 24px; margin-right: 2px; padding: 0 8px; border-radius: 7px; background: var(--fill); font-size: calc(var(--fs) * 0.885); color: var(--text2); cursor: default; }
 .cp-ctx b { font-weight: 600; color: var(--text); }
-.cp-chip.ctx { font-family: var(--mono); font-size: 12px; }
+.cp-chip.ctx { font-family: var(--mono); font-size: calc(var(--fs) * 0.923); }
 .cp-chip.ctx.off { text-decoration: line-through; opacity: .55; }
 .cp-att { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 0; }
 .att { position: relative; width: 52px; height: 52px; border-radius: 7px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
 .att img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.att button { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .65); color: #fff; font-size: 12px; line-height: 1; }
+.att button { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .65); color: #fff; font-size: calc(var(--fs) * 0.923); line-height: 1; }
 .m-user .m-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .m-user .m-imgs img { max-width: 220px; max-height: 160px; border-radius: 6px; display: block; box-shadow: 0 0 0 1px var(--line); }
 .m-user > div:empty { display: none; }
-.ask-fb { width: 100%; min-height: 54px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--fill); color: var(--text); font: 13px/1.45 var(--font); resize: vertical; outline: none; }
+.ask-fb { width: 100%; min-height: 54px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--fill); color: var(--text); font: var(--fs)/1.45 var(--font); resize: vertical; outline: none; }
 .ask-fb:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .q + .q { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.q-tag { display: inline-block; margin: 10px 0 4px; padding: 1px 7px; border-radius: 5px; background: var(--fill2); font-size: 11px; color: var(--text2); }
+.q-tag { display: inline-block; margin: 10px 0 4px; padding: 1px 7px; border-radius: 5px; background: var(--fill2); font-size: calc(var(--fs) * 0.846); color: var(--text2); }
 .q-text { color: var(--text) !important; font-weight: 500; }
 .q-opts { display: grid; gap: 6px; margin-top: 8px; }
 .q-opt { display: grid; gap: 1px; padding: 8px 11px; border-radius: 8px; text-align: left; box-shadow: inset 0 0 0 1px var(--line); color: var(--text); }
 .q-opt:hover { background: var(--fill); }
 .q-opt[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.q-opt b { font-weight: 500; font-size: 13px; }
-.q-opt small { color: var(--text2); font-size: 12px; }
-.q-other { height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--text); font: 13px var(--font); outline: none; }
-.q-multi { margin-top: 4px; font-size: 11.5px; color: var(--text2); }
+.q-opt b { font-weight: 500; font-size: var(--fs); }
+.q-opt small { color: var(--text2); font-size: calc(var(--fs) * 0.923); }
+.q-other { height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--text); font: var(--fs) var(--font); outline: none; }
+.q-multi { margin-top: 4px; font-size: calc(var(--fs) * 0.885); color: var(--text2); }
 .hist-pop { width: 340px; max-height: 420px; overflow-y: auto; }
 .hist-pop .menu-item { height: auto; min-height: 40px; align-items: flex-start; flex-direction: column; gap: 1px; padding: 6px 9px; white-space: normal; }
-.hist-pop .menu-item small { font-size: 11px; color: var(--text2); }
+.hist-pop .menu-item small { font-size: calc(var(--fs) * 0.846); color: var(--text2); }
 .hist-pop .menu-item[aria-current="true"] b::after { content: " · atual"; font-weight: 400; color: var(--text2); }
 /* Fila, entrega, voltar no tempo, limite, versões, receitas */
 .cp-queue { display: grid; gap: 4px; padding: 8px 8px 0; }
-.cq-row { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 4px 0 10px; border-radius: 8px; background: var(--fill); font-size: 12.5px; }
-.cq-tag { flex: none; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); font-size: 10.5px; font-weight: 600; }
+.cq-row { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 4px 0 10px; border-radius: 8px; background: var(--fill); font-size: calc(var(--fs) * 0.962); }
+.cq-tag { flex: none; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); font-size: calc(var(--fs) * 0.808); font-weight: 600; }
 .cq-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
-.deliver { flex: none; display: flex; align-items: center; gap: 8px; width: calc(100% - 32px); max-width: 680px; margin: 0 auto 8px; padding: 7px 8px 7px 12px; border-radius: 10px; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--line); font-size: 12.5px; color: var(--text2); animation: rise .2s var(--ease); }
-.deliver .btn { height: 26px; font-size: 12px; }
+.deliver { flex: none; display: flex; align-items: center; gap: 8px; width: calc(100% - 32px); max-width: calc(var(--fs) * 46); margin: 0 auto 8px; padding: 7px 8px 7px 12px; border-radius: 10px; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--line); font-size: calc(var(--fs) * 0.962); color: var(--text2); animation: rise .2s var(--ease); }
+.deliver .btn { height: 26px; font-size: calc(var(--fs) * 0.923); }
 .dl-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .dl-main b { font-weight: 600; color: var(--text); }
 .dl-st { display: inline-flex; align-items: center; gap: 6px; }
@@ -687,14 +708,14 @@ html[data-theme="light"] .chat { --x-bg: #fcfcfc; --text: #1c1c1c; --text2: #1c1
 .m-rw:hover { background: var(--fill); color: var(--text); }
 .pop.rw-pop { width: 290px; }
 .rw-item { height: auto !important; min-height: 44px; flex-direction: column; align-items: flex-start !important; gap: 1px !important; padding: 6px 9px !important; white-space: normal !important; }
-.rw-item small { font-size: 11.5px; color: var(--text2); }
+.rw-item small { font-size: calc(var(--fs) * 0.885); color: var(--text2); }
 .rw-item:hover small { color: rgba(255, 255, 255, .8); }
-.lim { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--orange) 10%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--orange) 35%, transparent); font-size: 12.5px; }
+.lim { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--orange) 10%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--orange) 35%, transparent); font-size: calc(var(--fs) * 0.962); }
 .lim b { display: block; font-weight: 600; }
 .lim small { color: var(--text2); }
-.lim .btn { height: 26px; font-size: 12px; }
+.lim .btn { height: 26px; font-size: calc(var(--fs) * 0.923); }
 .vers { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
-.ver-b { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 8px; background: var(--fill); font-size: 12px; font-weight: 600; color: var(--text); }
+.ver-b { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 8px; background: var(--fill); font-size: calc(var(--fs) * 0.923); font-weight: 600; color: var(--text); }
 .ver-b small { font-weight: 400; color: var(--text2); }
 .ver-b.on { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--accent) 45%, transparent); }
 .ver-b i.st-working, .cmp-h i.st-working { background: var(--orange); animation: tlBlink 1s linear infinite; }
@@ -703,58 +724,93 @@ html[data-theme="light"] .chat { --x-bg: #fcfcfc; --text: #1c1c1c; --text2: #1c1
 .cmp { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .cmp-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border-radius: 12px; background: var(--fill); }
 .cmp-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cmp-h b { font-size: 14px; }
-.cmp-h .dl-st { font-size: 11.5px; color: var(--text2); }
-.cmp-stat { font-size: 12px; color: var(--text2); }
-.cmp-files { display: grid; gap: 2px; font: 11px var(--mono); }
+.cmp-h b { font-size: calc(var(--fs) * 1.077); }
+.cmp-h .dl-st { font-size: calc(var(--fs) * 0.885); color: var(--text2); }
+.cmp-stat { font-size: calc(var(--fs) * 0.923); color: var(--text2); }
+.cmp-files { display: grid; gap: 2px; font: calc(var(--fs) * 0.846) var(--mono); }
 .cmp-files > div { display: flex; justify-content: space-between; gap: 8px; }
 .cmp-files > div > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cmp-last { max-height: 220px; overflow-y: auto; padding: 8px 10px; border-radius: 8px; background: var(--bg-elev); font-size: 12px; }
+.cmp-last { max-height: 220px; overflow-y: auto; padding: 8px 10px; border-radius: 8px; background: var(--bg-elev); font-size: calc(var(--fs) * 0.923); }
 .cmp-acts { display: flex; gap: 6px; margin-top: auto; }
 .cmp-acts .btn { flex: 1; }
-.sh-sub { margin-top: 2px; font-size: 12px; color: var(--text2); }
+.sh-sub { margin-top: 2px; font-size: calc(var(--fs) * 0.923); color: var(--text2); }
 .t-acts { grid-column: 2 / -1; display: flex; gap: 6px; margin-top: 6px; }
-.t-acts button { height: 24px; padding: 0 10px; border-radius: 6px; background: var(--fill2); font-size: 11.5px; font-weight: 600; color: var(--text); }
+.t-acts button { height: 24px; padding: 0 10px; border-radius: 6px; background: var(--fill2); font-size: calc(var(--fs) * 0.885); font-weight: 600; color: var(--text); }
 .t-acts button.go { background: var(--accent-fill); color: #fff; }
 .t-acts button:hover { filter: brightness(1.12); }
 .task[aria-current="true"] .t-acts button { background: rgba(255, 255, 255, .2); color: #fff; }
 .task[aria-current="true"] .t-acts button.go { background: #fff; color: var(--sel); }
 .pal-recipes { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.pal-recipes > span { width: 52px; flex: none; font-size: 12px; color: var(--text2); }
-.rc-chip { height: 24px; padding: 0 10px; border-radius: 99px; background: var(--fill); font-size: 12px; color: var(--text); }
+.pal-recipes > span { width: 52px; flex: none; font-size: calc(var(--fs) * 0.923); color: var(--text2); }
+.rc-chip { height: 24px; padding: 0 10px; border-radius: 99px; background: var(--fill); font-size: calc(var(--fs) * 0.923); color: var(--text); }
 .rc-chip:hover { background: var(--fill2); }
 .rc-chip.save { color: var(--accent-text); }
 .rc-row { align-items: flex-start !important; }
 .rc-row > span { display: grid; gap: 4px; }
-.rc-name, .rc-text { width: 100%; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--fill2); color: var(--text); font: 13px var(--font); outline: none; resize: vertical; }
+.rc-name, .rc-text { width: 100%; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--fill2); color: var(--text); font: var(--fs) var(--font); outline: none; resize: vertical; }
 .rc-name { font-weight: 600; }
-.rc-text { font-size: 12px; }
+.rc-text { font-size: calc(var(--fs) * 0.923); }
+/* Conversa vazia como no Grok: marca, caixa no centro e pedidos prontos embaixo. */
+.chat.empty { justify-content: center; }
+.chat.empty .chat-log { flex: none; overflow: visible; padding-bottom: 14px; }
+.chat.empty .cc-empty { min-height: 0; }
+.chat.empty .composer { margin-bottom: 12px; }
+.cc-sugg { display: none; }
+.chat.empty .cc-sugg { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: calc(100% - 32px); max-width: calc(var(--fs) * 46); margin: 0 auto 18px; }
+.sg { display: inline-flex; align-items: center; height: calc(var(--fs) * 2.1); padding: 0 .9em; border: 0; border-radius: 7px; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--line); color: var(--text); font-size: calc(var(--fs) * 0.962); }
+/* Passos do agente agrupados e recolhidos, para a resposta aparecer. */
+.work > summary { display: inline-flex; align-items: center; gap: 4px; color: var(--text2); cursor: pointer; list-style: none; user-select: none; }
+.work > summary::-webkit-details-marker { display: none; }
+.work > summary:hover { color: var(--text); }
+.work[open] > summary .th-chev { transform: rotate(90deg); }
+.work-body { margin-top: 4px; }
+.work-body > .tl { padding-left: 14px; }
+.work-body > .tl::before { left: 0; top: 13px; width: 5px; height: 5px; }
+.work-body > .tl + .tl { margin-top: 0; }
+/* Ações rápidas embaixo da última resposta. */
+.qa { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 30px; margin-top: 8px !important; }
+.qa-b { height: calc(var(--fs) * 1.9); padding: 0 .8em; border: 0; border-radius: 6px; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--line); color: var(--text); font-size: calc(var(--fs) * 0.923); }
+.qa-b:hover, .sg:hover { background: var(--fill2); }
+.qa-b.pri { background: var(--accent-fill); box-shadow: 0 .5px 1px rgba(0, 0, 0, .2); color: #fff; }
+.qa-b.pri:hover { filter: brightness(1.08); }
+/* Ajustes da caixa num menu só: modelo, esforço, pensamento e modo. */
+.cp-ib.txt { font: 600 var(--fs) var(--font); }
+.cps-pop { width: 270px; max-height: 70vh; overflow-y: auto; }
+.cps-pop .perm-item { min-height: 30px; }
+.seg-row { display: flex; gap: 2px; margin: 2px 6px 4px; padding: 2px; border-radius: 7px; background: var(--fill); }
+.seg-b { flex: 1; height: 24px; border-radius: 5px; font-size: calc(var(--fs) * 0.923); color: var(--text2); }
+.seg-b[aria-pressed="true"] { background: var(--bg-elev); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
+.tg-row { justify-content: space-between; }
+.kb-hint { float: right; font-weight: 400; opacity: .8; }
+.tg { position: relative; flex: none; width: 26px; height: 15px; border-radius: 8px; background: var(--fill2); transition: background .15s; }
+.tg::after { content: ""; position: absolute; top: 1px; left: 1px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s; }
+.tg.on { background: var(--accent-fill); } .tg.on::after { transform: translateX(11px); }
 .cc-empty { min-height: calc(100% - 8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--text2); user-select: none; }
-.cc-mark { display: flex; align-items: center; gap: 8px; font: 400 26px/1 ui-serif, "New York", Georgia, serif; letter-spacing: -.01em; color: var(--text2); }
+.cc-mark { display: flex; align-items: center; gap: 8px; font: 400 calc(var(--fs) * 2)/1 ui-serif, "New York", Georgia, serif; letter-spacing: -.01em; color: var(--text2); }
 .cc-mark .am { width: 24px; height: 24px; }
-.cc-empty p { font-size: 12px; opacity: .8; }
-.cc-empty p.mono { font: 11px var(--mono); overflow-wrap: anywhere; }
+.cc-empty p { font-size: calc(var(--fs) * 0.923); opacity: .8; }
+.cc-empty p.mono { font: calc(var(--fs) * 0.846) var(--mono); overflow-wrap: anywhere; }
 .ac { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 4; display: flex; flex-direction: column; max-height: 400px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--bg-elev) 84%, transparent); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: 0 18px 50px rgba(0, 0, 0, .26), 0 2px 6px rgba(0, 0, 0, .08), 0 0 0 .5px var(--line); animation: pop .16s var(--ease); transform-origin: bottom center; }
 .ac-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; scroll-padding: 30px 0 6px; }
-.ac-group { padding: 10px 10px 5px; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text2); opacity: .85; }
+.ac-group { padding: 10px 10px 5px; font-size: calc(var(--fs) * 0.808); font-weight: 600; color: var(--text2); }
 .ac-group:first-child { padding-top: 4px; }
 .ac-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px 6px 8px; border-radius: 9px; text-align: left; color: var(--text); transition: background .12s; }
 .ac-row:hover { background: var(--fill); }
 .ac-row[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 15%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--accent) 40%, transparent); }
-.ac-tile { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--line); color: var(--text2); font: 600 12px/1 var(--font); }
+.ac-tile { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--line); color: var(--text2); font: 600 calc(var(--fs) * 0.923)/1 var(--font); }
 .ac-tile.cc { background: color-mix(in srgb, #d97757 16%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, #d97757 35%, transparent); color: #d97757; }
 .ac-tile.pl { color: #fff; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .18), 0 1px 2px rgba(0, 0, 0, .15); }
 .ac-main { min-width: 0; display: grid; gap: 1px; }
-.ac-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
+.ac-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs); font-weight: 500; }
 .ac-name .sl { color: var(--text2); font-weight: 400; margin-right: 1px; }
 .ac-name .pfx { color: var(--text2); font-weight: 400; }
-.ac-name .hint { margin-left: 6px; font: 11px var(--mono); color: var(--text2); font-weight: 400; }
-.ac-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--text2); }
+.ac-name .hint { margin-left: 6px; font: calc(var(--fs) * 0.846) var(--mono); color: var(--text2); font-weight: 400; }
+.ac-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--fs) * 0.885); color: var(--text2); }
 .ac-row[aria-selected="true"] .ac-name { color: var(--accent-text); }
-.ac-badge { padding: 2px 7px; border-radius: 99px; background: var(--fill); font-size: 10.5px; color: var(--text2); white-space: nowrap; }
-.ac-foot { flex: none; display: flex; align-items: center; gap: 14px; padding: 7px 12px; border-top: .5px solid var(--line); font-size: 11px; color: var(--text2); }
+.ac-badge { padding: 2px 7px; border-radius: 99px; background: var(--fill); font-size: calc(var(--fs) * 0.808); color: var(--text2); white-space: nowrap; }
+.ac-foot { flex: none; display: flex; align-items: center; gap: 14px; padding: 7px 12px; border-top: .5px solid var(--line); font-size: calc(var(--fs) * 0.846); color: var(--text2); }
 .ac-foot .grow { flex: 1; }
-.ac-foot kbd, .cc-skills kbd { display: inline-grid; place-items: center; min-width: 18px; height: 17px; margin-right: 4px; padding: 0 4px; border-radius: 4px; background: var(--fill2); font: 500 10.5px var(--font); color: var(--text); }
+.ac-foot kbd, .cc-skills kbd { display: inline-grid; place-items: center; min-width: 18px; height: 17px; margin-right: 4px; padding: 0 4px; border-radius: 4px; background: var(--fill2); font: 500 calc(var(--fs) * 0.808) var(--font); color: var(--text); }
 
 
 
@@ -894,7 +950,7 @@ html.native[data-theme="light"] { --bg-side: rgba(246, 246, 249, .46); --side-so
         <section class="term" aria-label="Terminal do agente">
           <div class="transcript" id="transcript" tabindex="0"></div>
           <div class="xterm-host" id="xterm-host" hidden></div>
-          <div class="chat" id="chat" hidden><div class="chat-log" id="chat-log" aria-live="polite"></div><div class="deliver" id="deliver" hidden></div><div class="composer"><button class="c-down" id="c-down" data-act="c-down" title="Ir para o fim" aria-label="Ir para o fim" hidden><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button><div class="ac" id="chat-ac" role="listbox" hidden></div><div class="cp-queue" id="cp-queue" hidden></div><div class="cp-att" id="cp-att" hidden></div><textarea id="chat-input" rows="1" aria-label="Mensagem para o agente"></textarea><div class="cp-bar"><span class="cp-chips" id="cp-bar"></span><span class="grow"></span><span class="cp-side" id="cp-side"></span><button class="cp-btn" id="chat-btn" data-act="chat-btn"></button></div></div></div>
+          <div class="chat" id="chat" hidden><div class="chat-log" id="chat-log" aria-live="polite"></div><div class="deliver" id="deliver" hidden></div><div class="composer"><button class="c-down" id="c-down" data-act="c-down" title="Ir para o fim" aria-label="Ir para o fim" hidden><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5"/></svg></button><div class="ac" id="chat-ac" role="listbox" hidden></div><div class="cp-queue" id="cp-queue" hidden></div><div class="cp-att" id="cp-att" hidden></div><textarea id="chat-input" rows="1" aria-label="Mensagem para o agente"></textarea><div class="cp-bar"><span class="cp-chips" id="cp-bar"></span><span class="grow"></span><span class="cp-side" id="cp-side"></span><button class="cp-btn" id="chat-btn" data-act="chat-btn"></button></div></div><div class="cc-sugg" id="cc-sugg"></div></div>
           <div class="sh-split" id="sh-split" role="separator" aria-label="Redimensionar o terminal" hidden></div>
           <div class="shell-pane" id="shell-pane" hidden><div class="sh-bar"><span class="path" id="sh-path"></span><button class="ib" data-act="shell" aria-label="Fechar o terminal (continua rodando)" title="Fechar (continua rodando)"><svg class="ic" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg></button></div><div class="xterm-host" id="shell-host"></div></div>
           <div id="ask-slot"></div>
@@ -1782,7 +1838,19 @@ function needScript(src, global) {
 const needTerminal = () => needScript('vendor/terminal.js', 'DayshiftTerminal').then(m => (TD = m));
 const needEditor = () => needScript('vendor/editor.js', 'DayshiftEditor').then(m => (EDS = m));
 
-const settings = () => (ui.settings = { notify: true, pauseAfter: 30, font: 12.5, ...(ui.settings || {}) });
+const settings = () => (ui.settings = { notify: true, pauseAfter: 30, font: 12.5, chatFs: 15, ...(ui.settings || {}) });
+/* Tamanho do texto do chat: ⌘+ e ⌘− ou o menu de ajustes da caixa. */
+const CHAT_FS = [13, 14, 15, 16.5, 18, 20], CHAT_FS_NAME = { 13: 'Mínimo', 14: 'Pequeno', 15: 'Médio', 16.5: 'Grande', 18: 'Enorme', 20: 'Máximo' };
+function applyChatFs() { document.documentElement.style.setProperty('--fs', settings().chatFs + 'px'); }
+function setChatFs(v) {
+  settings().chatFs = Math.max(CHAT_FS[0], Math.min(CHAT_FS[CHAT_FS.length - 1], v)); save(); applyChatFs();
+  const t = cur(); if (t && isReal(t)) { growInput(); toast('Texto do chat: ' + (CHAT_FS_NAME[settings().chatFs] || settings().chatFs)); }
+}
+function stepChatFs(dir) {
+  const now = settings().chatFs, i = CHAT_FS.findIndex(x => x >= now);
+  setChatFs(dir === 0 ? 15 : CHAT_FS[Math.max(0, Math.min(CHAT_FS.length - 1, (i < 0 ? CHAT_FS.length - 1 : i) + dir))]);
+}
+applyChatFs();
 const shId = t => t.id + '~sh';
 const shells = new Set();
 const ptyLive = id => id.endsWith('~sh') ? shells.has(id) : !!(tasks.find(t => t.id === id) || {}).running;
@@ -2142,12 +2210,13 @@ function paintQueue(t) {
 
 /* Voltar no tempo: os arquivos voltam pelo ponto de restauração do Claude Code e a conversa
    continua de antes da mensagem, numa cópia nova da sessão. */
-function rewindPop(t, i, el) {
+function rewindPop(t, i, el, redo) {
   const it = chatOf(t).items[i];
   if (!it || !it.uuid) { toast('Esta mensagem é anterior aos pontos de restauração. Dá para voltar a partir das próximas.'); return; }
-  openPop('rw', `<div class="menu-label">Voltar para antes desta mensagem</div>
-    <button class="menu-item rw-item" data-act="rw-go" data-i="${i}" data-v="files"><b>Conversa e arquivos</b><small>Desfaz o que o agente mudou nos arquivos daqui em diante</small></button>
-    <button class="menu-item rw-item" data-act="rw-go" data-i="${i}" data-v=""><b>Só a conversa</b><small>Os arquivos ficam como estão agora</small></button>`, 'menu rw-pop', below(el));
+  const r = redo ? ' data-redo="1"' : '';
+  openPop('rw', `<div class="menu-label">${redo ? 'Refazer o último pedido' : 'Voltar para antes desta mensagem'}</div>
+    <button class="menu-item rw-item" data-act="rw-go" data-i="${i}" data-v="files"${r}><b>Conversa e arquivos</b><small>Desfaz o que o agente mudou nos arquivos daqui em diante</small></button>
+    <button class="menu-item rw-item" data-act="rw-go" data-i="${i}" data-v=""${r}><b>Só a conversa</b><small>Os arquivos ficam como estão agora</small></button>`, 'menu rw-pop', redo ? above(el) : below(el));
 }
 const waitFor = async (fn, ms = 15000) => { for (let n = 0; n < ms / 100 && !fn(); n++) await new Promise(r => setTimeout(r, 100)); return fn(); };
 async function rewindTo(t, i, files) {
@@ -2485,14 +2554,15 @@ function renderChat(t, toEnd) {
   if (!EDS) needEditor().then(() => drawChatSoon(t)).catch(() => {});
   const stick = toEnd || log.dataset.task !== t.id || nearEnd(log);
   log.dataset.task = t.id;
-  log.innerHTML = chatHeadHTML(t) + (t.focus ? focusHTML(t, c) : c.items.map((it, i) => itemHTML(t, c, it, i)).join('')) + '<div id="chat-live"></div>' + (t.ask && t.ask.chat ? chatAskHTML(t) : '');
+  const empty = !c.items.length && !c.busy && !(t.ask && t.ask.chat);
+  $('chat').classList.toggle('empty', empty);
+  $('cc-sugg').innerHTML = empty ? suggHTML(t) : '';
+  log.innerHTML = chatHeadHTML(t) + (t.focus ? focusHTML(t, c) : itemsHTML(t, c) + quickHTML(t, c)) + '<div id="chat-live"></div>' + (t.ask && t.ask.chat ? chatAskHTML(t) : '');
   paintLive(t);
   paintComposer(t);
   if (stick) log.scrollTop = log.scrollHeight;
   $('c-down').hidden = nearEnd(log);
 }
-/* Como na extensão, cada espera ganha um verbo. */
-const BUSY_VERBS = ['Pensando', 'Ponderando', 'Matutando', 'Elaborando', 'Maquinando', 'Destrinchando', 'Arquitetando', 'Rabiscando', 'Cozinhando', 'Tramando'];
 function paintLive(t) {
   const el = $('chat-live'), log = $('chat-log');
   if (!el) return;
@@ -2502,20 +2572,86 @@ function paintLive(t) {
   else if (l && l.k === 'tool' && !t.focus) h = toolHTML(t, c, l);
   const last = c.items[c.items.length - 1];
   const toolRunning = last && last.k === 'tool' && !last.res;
-  if (!c.busy) c.verb = null;
   if (c.compacting && t.running && !h) h = `<div class="c-spin">${agentMark('claude', 14)}<i>Compactando conversa…</i></div>`;
   else if (c.busy && t.running && !h && !toolRunning && !t.ask) {
-    c.verb = c.verb || BUSY_VERBS[Math.floor(Math.random() * BUSY_VERBS.length)];
-    h = `<div class="c-spin">${agentMark('claude', 14)}<i>${c.stopping ? 'Parando' : c.verb}…</i></div>`;
+    h = `<div class="c-spin">${agentMark('claude', 14)}<i>${c.stopping ? 'Parando' : 'Pensando'}…</i></div>`;
   }
   el.innerHTML = h;
   if (stick) log.scrollTop = log.scrollHeight;
+}
+/* Ferramentas e pensamento seguidos viram um bloco só, recolhido quando terminam ("Leu 3 arquivos · rodou 1 comando"). */
+const isWork = it => it.k === 'tool' || it.k === 'think';
+function itemsHTML(t, c) {
+  const out = [], items = c.items;
+  for (let i = 0; i < items.length;) {
+    if (!isWork(items[i])) { out.push(itemHTML(t, c, items[i], i)); i++; continue; }
+    const from = i;
+    while (i < items.length && isWork(items[i])) i++;
+    out.push(workHTML(t, c, from, i));
+  }
+  return out.join('');
+}
+function workSummary(list) {
+  const n = { think: 0, read: 0, search: 0, bash: 0, web: 0, agent: 0, other: 0 }, files = new Set();
+  for (const it of list) {
+    const nm = it.name || '';
+    if (it.k === 'think') n.think++;
+    else if (nm === 'Read') n.read++;
+    else if (/^(Edit|MultiEdit|Write|NotebookEdit)$/.test(nm)) files.add((it.input || {}).file_path || (it.input || {}).notebook_path || it.id);
+    else if (nm === 'Bash') n.bash++;
+    else if (nm === 'Grep' || nm === 'Glob') n.search++;
+    else if (/^Web/.test(nm)) n.web++;
+    else if (nm === 'Task' || nm === 'Agent') n.agent++;
+    else n.other++;
+  }
+  const pl = (k, one, many) => !k ? '' : k === 1 ? one : many.replace('#', k);
+  const s = [n.think && 'pensou', pl(n.read, 'leu 1 arquivo', 'leu # arquivos'), pl(n.search, 'fez 1 busca', 'fez # buscas'),
+    pl(files.size, 'editou 1 arquivo', 'editou # arquivos'), pl(n.bash, 'rodou 1 comando', 'rodou # comandos'),
+    pl(n.web, 'consultou a web', 'consultou a web # vezes'), pl(n.agent, 'chamou 1 subagente', 'chamou # subagentes'),
+    pl(n.other, 'usou 1 ferramenta', 'usou # ferramentas')].filter(Boolean).join(' · ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function workHTML(t, c, from, to) {
+  const list = c.items.slice(from, to), tools = list.filter(x => x.k === 'tool');
+  if (!tools.length && list.length === 1) return itemHTML(t, c, list[0], from);
+  const key = 'w' + from, live = to === c.items.length && c.busy && t.running;
+  const open = c.open.has(key) ? c.open.get(key) : live;
+  const st = tools.some(x => !x.res) ? 'run' : tools.some(x => x.res && x.res.err) ? 'err' : 'ok';
+  return `<details class="tl work st-${st}" data-tid="${key}"${open ? ' open' : ''}><summary>${esc(workSummary(list))}${CHEV}</summary><div class="work-body">${list.map((it, k) => itemHTML(t, c, it, from + k)).join('')}</div></details>`;
+}
+const CHEV = '<svg class="th-chev" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l5 5-5 5"/></svg>';
+/* Embaixo da última resposta: responder sim quando ela pergunta, continuar, refazer e copiar. */
+function quickHTML(t, c) {
+  const n = c.items.length, it = c.items[n - 1];
+  if (!it || it.k !== 'text' || c.busy || t.ask || !t.cwd || t.removed) return '';
+  const u = c.items.map(x => x.k).lastIndexOf('user');
+  const asks = /\?\s*$/.test(it.text.trim());
+  return `<div class="qa">${asks ? '<button class="qa-b pri" data-act="qa-say" data-v="Sim, pode seguir.">Sim, pode seguir</button>' : ''}<button class="qa-b" data-act="qa-say" data-v="Continue.">Continuar</button>${u >= 0 && c.items[u].uuid ? `<button class="qa-b" data-act="qa-redo" data-i="${u}">Refazer</button>` : ''}<button class="qa-b" data-act="copy-item" data-i="${n - 1}">Copiar</button></div>`;
+}
+/* Pedidos prontos na conversa vazia: os de sempre e as suas receitas. */
+const STARTERS = [
+  { name: 'Explicar o projeto', text: 'Explique como este projeto está organizado e como as partes principais se conectam.' },
+  { name: 'Rodar os testes', text: 'Rode os testes do projeto e corrija o que falhar.' }
+];
+function suggList() {
+  const seen = new Set();
+  return [STARTERS[0], ...recipes(), STARTERS[1]].filter(x => x && !seen.has(x.name) && seen.add(x.name)).slice(0, 6);
+}
+const suggHTML = t => t.cwd && !t.removed ? suggList().map((x, i) => `<button class="sg" data-act="sg-pick" data-i="${i}" title="${esc(x.text)}">${esc(x.name)}</button>`).join('') : '';
+function pickSugg(t, i) {
+  const x = suggList()[i], inp = $('chat-input');
+  if (!x) return;
+  if (x.perm && (t.perm || '') !== x.perm) setPerm(t, x.perm);
+  inp.value = x.text; chatOf(t).draft = x.text; growInput(); inp.focus();
+  // Termina em ":" ou espaço: falta você completar. Senão, já vai.
+  if (/[:\s]$/.test(x.text)) { inp.setSelectionRange(x.text.length, x.text.length); paintComposer(t); }
+  else sendChat(t);
 }
 function itemHTML(t, c, it, i) {
   if (it.k === 'user') return `<div class="m-user">${it.imgs && it.imgs.length ? `<div class="m-imgs">${it.imgs.map(u => `<img src="${u}" alt="Imagem anexada">`).join('')}</div>` : ''}<div>${esc(it.text || '')}</div>${it.text ? `<button class="m-cp" data-act="copy-item" data-i="${i}" title="Copiar mensagem" aria-label="Copiar mensagem"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2"/><path d="M13 7V5.5A2 2 0 0 0 11 3.5H5.5a2 2 0 0 0-2 2V11a2 2 0 0 0 2 2H7"/></svg></button>` : ''}${it.uuid && t.cwd && !t.removed ? `<button class="m-rw" data-act="rw-pop" data-i="${i}" title="Voltar para antes desta mensagem" aria-label="Voltar para antes desta mensagem"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 9.5a6 6 0 1 1 1.6 4.6"/><path d="M4 5v4.5h4.5"/></svg></button>` : ''}</div>`;
   if (it.k === 'text') return `<div class="tl txt"><div class="msg-ai md-prev">${it.html || (EDS ? (it.html = md(it.text)) : md(it.text))}</div><button class="m-cp" data-act="copy-item" data-i="${i}" title="Copiar resposta" aria-label="Copiar resposta"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="9.5" height="9.5" rx="2"/><path d="M13 7V5.5A2 2 0 0 0 11 3.5H5.5a2 2 0 0 0-2 2V11a2 2 0 0 0 2 2H7"/></svg></button></div>`;
   if (it.k === 'tool') return toolHTML(t, c, it);
-  if (it.k === 'think') return `<details class="tl think" data-tid="th${i}"${c.open.get('th' + i) ? ' open' : ''}><summary>Pensamento<svg class="th-chev" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l5 5-5 5"/></svg></summary><div class="msg-ai md-prev th-body">${it.html || (EDS ? (it.html = md(it.text)) : md(it.text))}</div></details>`;
+  if (it.k === 'think') return `<details class="tl think" data-tid="th${i}"${c.open.get('th' + i) ? ' open' : ''}><summary>Pensamento${CHEV}</summary><div class="msg-ai md-prev th-body">${it.html || (EDS ? (it.html = md(it.text)) : md(it.text))}</div></details>`;
   if (it.k === 'skills') return skillsHTML(t, c);
   if (it.k === 'limit') return t.limitResume ? `<div class="lim">${icon('bell', 16)}<span><b>O limite do plano foi atingido</b><small>Continua sozinho ${esc(resetWhen(it.at).replace(/^volta /, ''))}, quando a sessão de 5 h liberar.</small></span><span class="grow"></span><button class="btn" data-act="lim-cancel">Não continuar</button><button class="btn primary" data-act="lim-now">Continuar agora</button></div>` : '<div class="chat-note">Limite do plano atingido</div>';
   return `<div class="chat-note${it.err ? ' err' : ''}${it.stderr ? ' mono' : ''}${it.div ? ' div' : ''}">${esc(it.text)}</div>`;
@@ -2593,7 +2729,7 @@ function modelName(id) {
   const m = ((ccMeta || {}).models || []).find(x => x.value === id || x.resolvedModel === id);
   if (m) return m.value === 'default' ? (m.description || '').split(' · ')[0] || 'Padrão' : m.displayName;
   const g = String(id).match(/^claude-([a-z]+)-(\d+)(?:-(\d))?/);
-  return g ? g[1][0].toUpperCase() + g[1].slice(1) + ' ' + g[2] + (g[3] ? '.' + g[3] : '') : id;
+  return g ? g[1][0].toUpperCase() + g[1].slice(1) + ' ' + g[2] + (g[3] ? '.' + g[3] : '') : id === 'default' ? 'Padrão' : id;
 }
 function chatHeadHTML(t) {
   return versionsHTML(t) + chatHeadBase(t);
@@ -2649,9 +2785,8 @@ function modelPop(t, place) {
 /* Esforço e pensamento estendido, como na extensão: mudam na hora, pela sessão aberta. */
 const EFFORTS = ['low', 'medium', 'high', 'xhigh'], EFFORT_LABEL = { low: 'Baixo', medium: 'Médio', high: 'Alto', xhigh: 'Extra', max: 'Máximo' };
 const effortOf = t => t.effort || chatOf(t).effort || 'high';
-const effortIcon = e => { const n = Math.max(1, EFFORTS.indexOf(e) + 1 || 4); return `<svg class="eff-bars" width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">${[0, 1, 2, 3].map(k => `<rect x="${1 + k * 4}" y="${11 - k * 3}" width="2.6" height="${4 + k * 3}" rx="1"${k < n ? ' class="on"' : ''}/>`).join('')}</svg>`; };
-function cycleEffort(t) {
-  const now = effortOf(t), v = EFFORTS[(EFFORTS.indexOf(now) + 1) % EFFORTS.length];
+function setEffort(t, v) {
+  if (!EFFORTS.includes(v)) return;
   t.effort = v; save(); paintBar(t);
   if (t.running) chatControl(t, { subtype: 'apply_flag_settings', settings: { effortLevel: v } }).catch(e => toast(String(e)));
 }
@@ -2659,7 +2794,34 @@ function toggleThinking(t) {
   const on = t.thinking === false;
   t.thinking = on ? null : false; save(); paintBar(t);
   if (t.running) chatControl(t, { subtype: 'set_max_thinking_tokens', max_thinking_tokens: on ? 31999 : 0 }).catch(e => toast(String(e)));
-  toast(on ? 'Pensamento estendido ligado' : 'Pensamento estendido desligado');
+}
+/* Um menu só para o que antes eram vários botões: modelo, esforço, pensamento, modo e as conversas. */
+function settingsPop(t) {
+  const list = ((ccMeta || {}).models || []).length ? ccMeta.models : FALLBACK_MODELS, now = t.model || 'default', e = effortOf(t), mode = t.perm || '';
+  const check = on => `<span class="pm-check">${on ? icon('check', 14) : ''}</span>`;
+  openPop('cps', `<div class="menu-label">Modelo</div>${list.map(m => `<button class="menu-item perm-item" data-act="set-model" data-id="${t.id}" data-v="${esc(m.value)}" aria-checked="${m.value === now}">${check(m.value === now)}<span class="pm-t"><b>${esc(m.displayName)}</b></span></button>`).join('')}
+    <div class="menu-label">Esforço</div><div class="seg-row">${EFFORTS.map(v => `<button class="seg-b" data-act="set-effort" data-v="${v}" aria-pressed="${v === e}">${EFFORT_LABEL[v]}</button>`).join('')}</div>
+    <button class="menu-item tg-row" data-act="think-toggle" aria-pressed="${t.thinking !== false}">Pensamento estendido<span class="tg${t.thinking !== false ? ' on' : ''}"></span></button>
+    <div class="menu-label">Tamanho do texto <span class="kb-hint">⌘+ ⌘−</span></div><div class="seg-row">${[[14, 'Pequeno'], [15, 'Médio'], [16.5, 'Grande'], [18, 'Enorme']].map(([v, n], k) => `<button class="seg-b" data-act="set-chatfs" data-v="${v}" aria-pressed="${settings().chatFs === v}" aria-label="${n}" title="${n}" style="font-size:${11 + k * 2}px">A</button>`).join('')}</div>
+    <div class="menu-label">Modo</div>${PERM_ORDER.map(m => `<button class="menu-item perm-item" data-act="set-perm" data-id="${t.id}" data-v="${m}" aria-checked="${mode === m}" title="${esc(PERMS[m].desc)}">${check(mode === m)}<span class="pm-t"><b>${PERMS[m].name}</b></span></button>`).join('')}
+    <div class="menu-sep"></div><button class="menu-item" data-act="chat-new">Conversa nova</button><button class="menu-item" data-act="hist-pop">Conversas anteriores…</button>`, 'menu perm-menu cps-pop', above($('cp-model')));
+}
+/* Anexar pelo clipe: imagens vão junto; outros arquivos entram como caminho no texto, como ao arrastar. */
+function attachPaths(t, paths) {
+  const isImg = f => /\.(png|jpe?g|gif|webp)$/i.test(f), other = paths.filter(f => !isImg(f));
+  for (const f of paths.filter(isImg)) T.core.invoke('chat_image', { path: f }).then(im => addImage(t, im)).catch(e => toast(baseName(f) + ': ' + e));
+  if (other.length) insertInChat(other.map(shEscape).join(' ') + ' ');
+}
+async function attachFiles(t) {
+  let picked;
+  try { picked = await T.dialog.open({ multiple: true, title: 'Anexar ao pedido', defaultPath: t.cwd }); } catch (e) { toast(String(e)); return; }
+  if (picked) attachPaths(t, [].concat(picked));
+}
+function startToken(ch) {
+  const el = $('chat-input');
+  if (ch === '/' && el.value.trim()) { toast('Os comandos vão no começo de uma mensagem vazia.'); el.focus(); return; }
+  const a = el.selectionStart ?? el.value.length;
+  insertInChat((a > 0 && !/\s$/.test(el.value.slice(0, a)) ? ' ' : '') + ch);
 }
 function setModel(t, v) {
   t.model = v === 'default' ? null : v; save();
@@ -2679,9 +2841,14 @@ const MODE_ICON = {
 function paintBar(t) {
   const c = chatOf(t), mode = t.perm || '', model = modelName((c.info && c.info.model) || t.model || 'default');
   $('chat').dataset.mode = mode;
-  const f = ctxFile(t), off = f && c.ctxOff === f;
-  $('cp-bar').innerHTML = (t.focus ? '<button class="cp-chip on" data-act="focus-off" title="Sair do modo foco (/focus)">Foco ×</button>' : '') + `<button class="cp-chip mode" data-act="perm-pop" title="${esc(PERMS[mode].desc)}">${MODE_ICON[mode] || ''}${esc(PERMS[mode].short)}</button><button class="cp-chip" id="cp-model" data-act="model-pop" title="Trocar o modelo (ou /model)">${agentMark('claude', 13, true)}${esc(model || 'Modelo')}</button><button class="cp-chip" data-act="effort" title="Esforço: ${esc(EFFORT_LABEL[effortOf(t)] || effortOf(t))}. Clique para trocar">${effortIcon(effortOf(t))}${esc(EFFORT_LABEL[effortOf(t)] || effortOf(t))}</button><button class="cp-chip${t.thinking === false ? ' off' : ''}" data-act="think-toggle" title="Pensamento estendido ${t.thinking === false ? 'desligado' : 'ligado'}. Clique para ${t.thinking === false ? 'ligar' : 'desligar'}" aria-pressed="${t.thinking !== false}" aria-label="Pensamento estendido"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 15h5M8.5 17.5h3"/><path d="M10 2.5a5 5 0 0 0-3 9c.6.5 1 1.2 1 2V13.5h4V13.5c0-.8.4-1.5 1-2a5 5 0 0 0-3-9z"/></svg></button>${f ? `<button class="cp-chip ctx${off ? ' off' : ''}" data-act="ctx-toggle" title="${off ? 'Não vai junto. Clique para mandar' : 'Vai junto como contexto. Clique para não mandar'}: ${esc(f)}">&lt;/&gt; ${esc(baseName(f))}</button>` : ''}`;
-  $('cp-side').innerHTML = `${ctxHTML(c)}<button class="cp-ib" data-act="hist-pop" title="Conversas anteriores" aria-label="Conversas anteriores"><svg class="ic" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 2"/></svg></button><button class="cp-ib" data-act="chat-new" title="Conversa nova" aria-label="Conversa nova"><svg class="ic" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15.5V6.5a2.5 2.5 0 0 1 2.5-2.5h7A2.5 2.5 0 0 1 16 6.5v5a2.5 2.5 0 0 1-2.5 2.5H7.5z"/><path d="M10 7v4M8 9h4"/></svg></button>`;
+  const f = ctxFile(t), off = f && c.ctxOff === f, e = EFFORT_LABEL[effortOf(t)] || effortOf(t);
+  // À esquerda, o que você põe na mensagem; o modo só aparece quando não é o padrão.
+  $('cp-bar').innerHTML = `<button class="cp-ib" data-act="cp-attach" title="Anexar arquivos ou imagens" aria-label="Anexar arquivos ou imagens"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 9.5l-5.8 5.8a3.6 3.6 0 0 1-5.1-5.1l6.3-6.3a2.4 2.4 0 0 1 3.4 3.4l-6.2 6.2a1.2 1.2 0 0 1-1.7-1.7L12 6.2"/></svg></button><button class="cp-ib txt" data-act="cp-at" title="Citar um arquivo do projeto (@)" aria-label="Citar arquivo">@</button><button class="cp-ib txt" data-act="cp-slash" title="Comandos e skills (/)" aria-label="Comandos e skills">/</button>`
+    + (mode ? `<button class="cp-chip mode" data-act="perm-pop" title="${esc(PERMS[mode].desc)}">${MODE_ICON[mode] || ''}${esc(PERMS[mode].short)}</button>` : '')
+    + (t.focus ? '<button class="cp-chip on" data-act="focus-off" title="Sair do modo foco (/focus)">Foco ×</button>' : '')
+    + (f ? `<button class="cp-chip ctx${off ? ' off' : ''}" data-act="ctx-toggle" title="${off ? 'Não vai junto. Clique para mandar' : 'Vai junto como contexto. Clique para não mandar'}: ${esc(f)}">&lt;/&gt; ${esc(baseName(f))}</button>` : '');
+  // À direita, um botão só com modelo e esforço; o resto mora no menu dele.
+  $('cp-side').innerHTML = `${ctxHTML(c)}<button class="cp-chip" id="cp-model" data-act="cp-settings" title="Modelo, esforço, pensamento, modo e conversas">${agentMark('claude', 13, true)}${esc(model || 'Modelo')} · ${esc(e)}${t.thinking === false ? ' · sem pensar' : ''}<svg width="10" height="10" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5-5 5 5"/></svg></button>`;
 }
 
 /* Autocompletar: / no começo da mensagem lista comandos e skills; @ lista arquivos do projeto. */
@@ -3312,12 +3479,7 @@ function onDragDrop(p) {
     for (const f of p.paths) f.startsWith(t.cwd + '/') ? openFile(f.slice(t.cwd.length + 1)) : toast(baseName(f) + ' fica fora desta tarefa.');
     return;
   }
-  if (tg.kind === 'chat') {
-    const isImg = f => /\.(png|jpe?g|gif|webp)$/i.test(f), other = p.paths.filter(f => !isImg(f));
-    for (const f of p.paths.filter(isImg)) T.core.invoke('chat_image', { path: f }).then(im => addImage(t, im)).catch(e => toast(baseName(f) + ': ' + e));
-    if (other.length) insertInChat(other.map(shEscape).join(' ') + ' ');
-    return;
-  }
+  if (tg.kind === 'chat') { attachPaths(t, p.paths); return; }
   const id = tg.kind === 'shell' ? shId(t) : t.id;
   T.core.invoke('pty_write', { id, data: p.paths.map(shEscape).join(' ') + ' ' }).catch(e => toast(String(e)));
   const x = terms.get(id); if (x) x.term.focus();
@@ -3855,15 +4017,15 @@ document.addEventListener('click', e => {
     case 'plan-no': if (t) answerPlan(t, null); break;
     case 'q-pick': if (t) pickOption(t, +d.q, +d.o); break;
     case 'q-send': if (t) answerQuestions(t); break;
-    case 'hist-pop': if (t) ui.popKey === 'hist' ? closePop() : histPop(t, el); break;
+    case 'hist-pop': if (t) ui.popKey === 'hist' ? closePop() : histPop(t, el.closest('#pop') ? $('cp-model') : el); break;
     case 'hist-open': if (t) switchSession(t, d.v); break;
-    case 'chat-new': if (t) switchSession(t, null); break;
+    case 'chat-new': if (t) { closePop(); switchSession(t, null); } break;
     case 'ctx-toggle': if (t) { const c = chatOf(t), f = ctxFile(t); c.ctxOff = c.ctxOff === f ? null : f; paintBar(t); } break;
     case 'att-rm': if (t) { const c = chatOf(t); c.attach.splice(+d.i, 1); paintAttach(t); paintComposer(t); } break;
     case 'use-pop': ui.popKey === 'use' ? closePop() : (refreshUsage(), usePop(el)); break;
     case 'use-refresh': refreshUsage(true).then(() => { if (ui.popKey === 'use') usePop($('side-use')); }); break;
     case 'rw-pop': if (t) rewindPop(t, +d.i, el); break;
-    case 'rw-go': if (t) rewindTo(t, +d.i, d.v === 'files'); break;
+    case 'rw-go': if (t) { const redo = d.redo; rewindTo(t, +d.i, d.v === 'files').then(() => { if (redo) sendChat(t); }); } break;
     case 'cq-rm': if (t) { chatOf(t).queue.splice(+d.i, 1); paintQueue(t); } break;
     case 'cq-edit': if (t) { const c = chatOf(t), m = c.queue.splice(+d.i, 1)[0], inp = $('chat-input'); if (m) { inp.value = c.draft = m.text || ''; c.attach = m.images || []; paintAttach(t); growInput(); } paintQueue(t); paintComposer(t); inp.focus(); } break;
     case 'lim-now': if (t) continueTask(t); break;
@@ -3910,8 +4072,16 @@ document.addEventListener('click', e => {
     case 'answer': answer(d.v); break;
     case 'perm-pick': if (t && t.ask) answerPermission(t, d.v, d.v === 'deny' ? ($('x-reject') || {}).value?.trim() || '' : ''); break;
     case 'focus-off': if (t) setFocus(t, false); break;
-    case 'effort': if (t) cycleEffort(t); break;
-    case 'think-toggle': if (t) toggleThinking(t); break;
+    case 'set-effort': if (t) { setEffort(t, d.v); settingsPop(t); } break;
+    case 'set-chatfs': setChatFs(+d.v); if (t) settingsPop(t); break;
+    case 'think-toggle': if (t) { toggleThinking(t); if (ui.popKey === 'cps' && !pop.hidden) settingsPop(t); } break;
+    case 'cp-settings': if (t) ui.popKey === 'cps' && !pop.hidden ? closePop() : settingsPop(t); break;
+    case 'cp-attach': if (t) attachFiles(t); break;
+    case 'cp-at': startToken('@'); break;
+    case 'cp-slash': startToken('/'); break;
+    case 'sg-pick': if (t) pickSugg(t, +d.i); break;
+    case 'qa-say': if (t) deliverMsg(t, { text: d.v }); break;
+    case 'qa-redo': if (t) rewindPop(t, +d.i, el, true); break;
     case 'copy-item': {
       const it = t && chatOf(t).items[+d.i];
       if (it) navigator.clipboard.writeText(it.text || '').then(() => toast('Copiado')).catch(() => toast('Não deu para copiar'));
@@ -3996,6 +4166,7 @@ document.addEventListener('keydown', e => {
     rows[i].classList.add('kb'); rows[i].scrollIntoView({ block: 'nearest' });
     return;
   }
+  if (mod && !e.altKey && (e.key === '=' || e.key === '+' || e.key === '-' || e.key === '0')) { e.preventDefault(); stepChatFs(e.key === '-' ? -1 : e.key === '0' ? 0 : 1); return; }
   if (mod && key === 'k') { e.preventDefault(); pal.open ? pal.close() : openPalette('cmd'); return; }
   if (mod && key === 'j') { e.preventDefault(); next(); return; }
   if (mod && key === ',') { e.preventDefault(); openPrefs(); return; }
@@ -4044,6 +4215,7 @@ const qp = new URLSearchParams(location.search);
 if (qp.get('agents') != null) installed = Object.fromEntries(qp.get('agents').split(',').filter(Boolean).map(a => [a, '/usr/local/bin/' + a]));
 if (T && !qp.get('demo')) { tasks.length = 0; ui.sel = null; }
 if (!qp.has('fresh')) load();
+applyChatFs();
 if (qp.get('tab')) ui.tab = qp.get('tab');
 if (qp.get('group')) ui.group = qp.get('group');
 render();
