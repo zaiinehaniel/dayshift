@@ -14,9 +14,16 @@ on:
 jobs:
   homebrew:
     runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
     steps:
+      - name: Sem HOMEBREW_TAP_TOKEN, pula
+        if: env.TOKEN == ''
+        run: echo "::notice::HOMEBREW_TAP_TOKEN não configurado; o cask não foi atualizado."
       - uses: actions/checkout@v4
+        if: env.TOKEN != ''
       - name: Monta o cask com os sha256 dos .dmg
+        if: env.TOKEN != ''
         env:
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
           GH_TOKEN: ${{ github.token }}
@@ -28,9 +35,9 @@ jobs:
           intel=$(sha256sum "dmg/Dayshift_${version}_x64.dmg" | cut -d' ' -f1)
           sed -e "s/VERSION/$version/" -e "s/SHA_ARM/$arm/" -e "s/SHA_INTEL/$intel/" packaging/homebrew/dayshift.rb > dayshift.rb
       - name: Envia para o tap
+        if: env.TOKEN != ''
         env:
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
-          TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           git clone "https://x-access-token:${TOKEN}@github.com/zaiinehaniel/homebrew-tap.git" tap
           mkdir -p tap/Casks && cp dayshift.rb tap/Casks/dayshift.rb
@@ -42,17 +49,24 @@ jobs:
 
   npm:
     runs-on: ubuntu-latest
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
+      - name: Sem NPM_TOKEN, pula
+        if: env.NODE_AUTH_TOKEN == ''
+        run: echo "::notice::NPM_TOKEN não configurado; o pacote do npm não foi publicado."
       - uses: actions/checkout@v4
+        if: env.NODE_AUTH_TOKEN != ''
       - uses: actions/setup-node@v4
+        if: env.NODE_AUTH_TOKEN != ''
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
       - name: Publica o instalador com a versão do app
+        if: env.NODE_AUTH_TOKEN != ''
         working-directory: npm
         env:
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           npm version "${TAG#v}" --no-git-tag-version --allow-same-version
           npm publish --access public --provenance
