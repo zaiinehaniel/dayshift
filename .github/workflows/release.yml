@@ -4,8 +4,6 @@
 # Segredos do repositório:
 #   TAURI_SIGNING_PRIVATE_KEY           conteúdo de ~/.tauri/dayshift.key (assina as atualizações; obrigatório)
 #   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  vazio se a chave não tem senha
-#   APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
-#   APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID  (opcionais: assinatura e notarização da Apple)
 name: release
 
 on:
@@ -42,12 +40,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Assinatura e notarização da Apple: quando houver conta Developer ID, acrescente aqui
+          # APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD e
+          # APPLE_TEAM_ID (vazias, elas fazem o build tentar assinar e falhar). Até lá o app sai assinado ad hoc.
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Dayshift ${{ github.ref_name }}
