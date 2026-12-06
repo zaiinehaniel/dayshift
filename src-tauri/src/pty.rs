@@ -1,4 +1,5 @@
-//! Terminais reais: cada tarefa roda o agente (Claude Code, Codex…) num PTY próprio, no worktree dela.
+//! O terminal de cada tarefa: um shell de login num PTY próprio, no worktree dela. O Claude Code roda
+//! à parte, como chat (veja chat.rs).
 
 use crate::hooks::HookServer;
 use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
@@ -45,74 +46,26 @@ impl Out {
     }
 }
 
-/// O texto de um aviso OSC 9 (`ESC ] 9 ; texto BEL`), que o Codex manda quando quer aprovação.
-fn osc9(bytes: &[u8]) -> Option<String> {
-    let start = bytes.windows(4).position(|w| w == b"\x1b]9;")? + 4;
-    let rest = &bytes[start..];
-    let end = rest.iter().position(|&b| b == 7 || b == 0x1b).unwrap_or(rest.len());
-    Some(String::from_utf8_lossy(&rest[..end]).into_owned())
-}
-
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpawnArgs {
     id: String,
     cwd: String,
     agent: String,
-    prompt: Option<String>,
-    /// Id da sessão do agente para retomar, ou "last" para a mais recente deste worktree.
-    resume: Option<String>,
-    /// Modo de permissão: manual, acceptEdits, auto, plan ou bypassPermissions; vazio usa o do agente.
-    perm: Option<String>,
     cols: u16,
     rows: u16,
 }
 
-/// As opções de cada agente para um modo de permissão. Só valores fixos daqui entram no comando.
-fn perm_flags(agent: &str, perm: Option<&str>) -> &'static str {
-    match (agent, perm.unwrap_or("")) {
-        ("claude", "manual") => " --permission-mode manual",
-        ("claude", "acceptEdits") => " --permission-mode acceptEdits",
-        ("claude", "auto") => " --permission-mode auto",
-        ("claude", "plan") => " --permission-mode plan",
-        ("claude", "bypassPermissions") => " --permission-mode bypassPermissions",
-        ("codex", "manual") => " -s read-only -a on-request",
-        ("codex", "acceptEdits") => " -s workspace-write -a on-request",
-        ("codex", "auto") => " --approve-for-me",
-        ("codex", "plan") => " -s read-only -a never",
-        ("codex", "bypassPermissions") => " --dangerously-bypass-approvals-and-sandbox",
-        ("gemini", "acceptEdits" | "auto") => " --approval-mode auto_edit",
-        ("gemini", "bypassPermissions") => " --approval-mode yolo",
+/// As opções do Claude Code para um modo de permissão. Só valores fixos daqui entram no comando.
+pub(crate) fn perm_flags(perm: Option<&str>) -> &'static str {
+    match perm.unwrap_or("") {
+        "manual" => " --permission-mode manual",
+        "acceptEdits" => " --permission-mode acceptEdits",
+        "auto" => " --permission-mode auto",
+        "plan" => " --permission-mode plan",
+        "bypassPermissions" => " --permission-mode bypassPermissions",
         _ => "",
     }
-}
-
-/// O que o shell de login roda. Os valores vêm por variável de ambiente, então nada precisa de escape.
-fn agent_script(agent: &str, has_prompt: bool, resume: Option<&str>, perm: Option<&str>) -> Result<String, String> {
-    let prompt = if has_prompt { " \"$DAYSHIFT_PROMPT\"" } else { "" };
-    let flags = perm_flags(agent, perm);
-    Ok(match agent {
-        "claude" => {
-            let base = format!("exec claude --settings \"$DAYSHIFT_SETTINGS\"{flags}");
-            match resume {
-                Some("last") => format!("{base} --continue"),
-                Some(_) => format!("{base} --resume \"$DAYSHIFT_SESSION\""),
-                None => format!("{base}{prompt}"),
-            }
-        }
-        "codex" => {
-            let base = "exec codex -c \"notify=$DAYSHIFT_NOTIFY\" -c tui.notifications=true";
-            match resume {
-                Some("last") => format!("{base} resume --last{flags}"),
-                Some(_) => format!("{base} resume{flags} \"$DAYSHIFT_SESSION\""),
-                None => format!("{base}{flags}{prompt}"),
-            }
-        }
-        "gemini" => format!("exec gemini{flags}{}", if has_prompt { " -i \"$DAYSHIFT_PROMPT\"" } else { "" }),
-        "shell" => "exec \"$SHELL\" -l".to_string(),
-        "opencode" => format!("exec opencode{}", if has_prompt { " --prompt \"$DAYSHIFT_PROMPT\"" } else { "" }),
-        other => return Err(format!("agente desconhecido: {other}")),
-    })
 }
 
 #[tauri::command]
@@ -125,8 +78,10 @@ pub fn pty_spawn(
     if ptys.sessions.lock().unwrap().contains_key(&args.id) {
         return Err("esta tarefa já está rodando".into());
     }
-    let prompt = args.prompt.clone().filter(|p| !p.trim().is_empty());
-    let script = agent_script(&args.agent, prompt.is_some(), args.resume.as_deref(), args.perm.as_deref())?;
+    if args.agent != "shell" {
+        return Err(format!("o terminal só abre o shell, não {}", args.agent));
+    }
+    let script = "exec \"$SHELL\" -l";
     let pair = native_pty_system()
         .openpty(PtySize { rows: args.rows.max(5), cols: args.cols.max(20), pixel_width: 0, pixel_height: 0 })
         .map_err(|e| e.to_string())?;
@@ -145,14 +100,6 @@ pub fn pty_spawn(
     cmd.env("DAYSHIFT_TASK", &args.id);
     cmd.env("DAYSHIFT_PORT", hooks.port.to_string());
     cmd.env("DAYSHIFT_TOKEN", &hooks.token);
-    cmd.env("DAYSHIFT_SETTINGS", hooks.settings.to_string_lossy().as_ref());
-    cmd.env("DAYSHIFT_NOTIFY", hooks.codex_notify(&args.id));
-    if let Some(p) = &prompt {
-        cmd.env("DAYSHIFT_PROMPT", p);
-    }
-    if let Some(r) = args.resume.as_deref().filter(|r| *r != "last") {
-        cmd.env("DAYSHIFT_SESSION", r);
-    }
 
     let child = pair.slave.spawn_command(cmd).map_err(|e| e.to_string())?;
     drop(pair.slave);
@@ -172,9 +119,6 @@ pub fn pty_spawn(
                 Ok(0) | Err(_) => break,
                 Ok(n) => {
                     let chunk = &buf[..n];
-                    if let Some(text) = osc9(chunk) {
-                        let _ = app.emit("pty-osc", serde_json::json!({ "id": id, "text": text }));
-                    }
                     let mut map = outs.lock().unwrap();
                     let out = map.entry(id.clone()).or_default();
                     out.push(chunk);
@@ -236,7 +180,10 @@ pub fn pty_resize(ptys: State<'_, Ptys>, id: String, cols: u16, rows: u16) -> Re
 
 /// Encerra o agente e tudo o que ele abriu (o grupo de processos inteiro).
 #[tauri::command]
-pub fn pty_kill(ptys: State<'_, Ptys>, id: String) -> Result<(), String> {
+pub fn pty_kill(ptys: State<'_, Ptys>, chats: State<'_, crate::chat::Chats>, id: String) -> Result<(), String> {
+    if chats.kill(&id) {
+        return Ok(());
+    }
     let mut map = ptys.sessions.lock().unwrap();
     if let Some(s) = map.get_mut(&id) {
         if let Some(pid) = s.pid {
@@ -248,6 +195,7 @@ pub fn pty_kill(ptys: State<'_, Ptys>, id: String) -> Result<(), String> {
 }
 
 pub fn kill_all(app: &AppHandle) {
+    app.state::<crate::chat::Chats>().kill_all();
     let state = app.state::<Ptys>();
     let mut map = state.sessions.lock().unwrap();
     for s in map.values_mut() {
@@ -270,7 +218,9 @@ pub async fn pty_stats(app: AppHandle) -> HashMap<String, TaskStats> {
     let roots: Vec<(String, u32)> = {
         let state = app.state::<Ptys>();
         let map = state.sessions.lock().unwrap();
-        map.iter().filter_map(|(id, s)| s.pid.map(|p| (id.clone(), p))).collect()
+        let mut v: Vec<(String, u32)> = map.iter().filter_map(|(id, s)| s.pid.map(|p| (id.clone(), p))).collect();
+        v.extend(app.state::<crate::chat::Chats>().pids());
+        v
     };
     let mut out = HashMap::new();
     if roots.is_empty() {

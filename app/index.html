@@ -112,6 +112,23 @@ kbd { font: 11px var(--font); color: var(--text2); }
 .task[aria-current="true"] .spin { border-color: rgba(255, 255, 255, .35); border-top-color: #fff; }
 .spin { border-width: 1.5px; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.side-use { flex: none; display: grid; gap: 9px; margin: 0 10px 8px; padding: 10px 12px 11px; border-radius: 11px; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--line); text-align: left; width: calc(100% - 20px); transition: background .15s; }
+.side-use:hover { background: var(--fill2); }
+.su-head { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--text); }
+.su-head .am { color: #d97757; }
+.su-head small { margin-left: auto; font-weight: 400; color: var(--text2); }
+.su-row { display: grid; grid-template-columns: 1fr auto; row-gap: 4px; font-size: 11px; color: var(--text2); }
+.su-row b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.su-bar { grid-column: 1 / -1; height: 5px; border-radius: 99px; background: var(--fill2); overflow: hidden; }
+.su-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #e08a6a, #d97757); transition: width .4s var(--ease); }
+.su-row.warn .su-bar i { background: linear-gradient(90deg, #ffc04d, #ff9f0a); }
+.su-row.hot .su-bar i { background: linear-gradient(90deg, #ff7a6e, #e5483d); }
+.su-row.hot b { color: var(--red-text); }
+.pop.use-pop { width: 300px; padding: 14px; }
+.use-pop .su-row + .su-row { margin-top: 12px; }
+.use-pop .su-row { font-size: 12px; }
+.use-pop .note { margin-top: 12px; font-size: 11px; color: var(--text2); }
+.use-pop .btn { margin-top: 12px; width: 100%; }
 .side-foot { flex: none; display: flex; align-items: center; gap: 7px; padding: 10px 16px 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--text2); }
 
 /* Conteúdo */
@@ -335,7 +352,7 @@ html[data-theme="light"] { --syn-k: #ad3da4; --syn-s: #c4301b; --syn-c: #5d6c79;
 .tt > span { font-size: 11px; color: var(--text2); }
 
 /* Menus e folhas flutuantes */
-.pop { position: fixed; z-index: 30; min-width: 208px; padding: 6px; border-radius: 12px; background: var(--bg-elev); box-shadow: var(--shadow-pop), 0 0 0 .5px var(--line); animation: pop .18s var(--ease); }
+.pop { position: fixed; z-index: 30; min-width: 208px; padding: 6px; border-radius: 12px; background: color-mix(in srgb, var(--bg-elev) 84%, transparent); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: var(--shadow-pop), 0 0 0 .5px var(--line); animation: pop .18s var(--ease); }
 .pop.sheet { width: 306px; padding: 14px; }
 .pop h3 { margin: 14px 0 7px; font-size: 11px; font-weight: 600; color: var(--text2); }
 .pop h3:first-child { margin-top: 0; }
@@ -471,6 +488,219 @@ html[data-theme="light"] { --syn-k: #ad3da4; --syn-s: #c4301b; --syn-c: #5d6c79;
 .st-btn:hover, .st-btn[aria-pressed="true"] { background: var(--fill); color: var(--text); }
 .st-btn i { width: 6px; height: 6px; border-radius: 50%; background: var(--green-text); }
 
+/* Claude Code como chat (visual na linha da extensão do Claude Code) */
+.chat { --claude: #d97757; --clay: #c6613f; --ok: #74c991; --bad: #c74e39; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.chat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 20px 28px; font: 13px/1.6 var(--font); color: var(--text); }
+.chat-log > * { max-width: 680px; margin-left: auto; margin-right: auto; }
+.chat-log > * + * { margin-top: 8px; }
+.m-user > div { display: inline-block; max-width: 100%; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-elev); white-space: pre-wrap; overflow-wrap: anywhere; }
+* + .m-user { margin-top: 18px !important; }
+.m-user + .tl { margin-top: 10px !important; }
+.tl { position: relative; padding: 4px 0 4px 30px; }
+.tl + .tl { margin-top: 0 !important; }
+.tl::before { content: ""; position: absolute; left: 9px; top: 12px; z-index: 1; width: 7px; height: 7px; border-radius: 50%; background: var(--text2); }
+.tl::after { content: ""; position: absolute; left: 12px; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.tl:not(.tl + .tl)::after { top: 15px; }
+.tl:not(:has(+ .tl))::after { bottom: auto; height: 15px; }
+.tl:not(.tl + .tl):not(:has(+ .tl))::after { display: none; }
+.tl.st-ok::before { background: var(--ok); } .tl.st-err::before { background: var(--bad); }
+.tl.st-run::before, .tl.tl-busy::before { background: var(--claude); animation: tlBlink 1s linear infinite; }
+@keyframes tlBlink { 50% { opacity: .25; } }
+.chat .msg-ai.md-prev { flex: none; overflow: visible; padding: 0; font-size: 13px; }
+.chat .msg-ai.md-prev > * { max-width: none; }
+.chat .msg-ai > :last-child { margin-bottom: 0; }
+.chat .msg-ai code { padding: 1px 4px; border-radius: 4px; background: var(--fill2); font-size: .88em; }
+.chat .msg-ai pre code { padding: 0; background: none; }
+.msg-ai .pre { white-space: pre-wrap; }
+.tl-sum { display: flex; align-items: baseline; gap: 6px; min-width: 0; line-height: 1.6; }
+.tl-sum b { flex: none; font-weight: 700; }
+.tl-sum .grow { flex: 1; }
+.tl-arg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); font: .85em var(--mono); }
+.tl-arg a { color: var(--accent-text); text-decoration: none; } .tl-arg a:hover { text-decoration: underline; }
+.tl-arg.plain { font: inherit; }
+.tl-meta { flex: none; font-size: 11.5px; color: var(--text2); }
+.tl-meta .add { color: var(--green-text); } .tl-meta .del { color: var(--red-text); }
+.tl-box { margin: 6px 0 4px; border: .5px solid var(--line); border-radius: 5px; background: var(--bg-window); overflow: hidden; cursor: pointer; }
+.tl-box.static { cursor: auto; }
+.io { display: grid; grid-template-columns: 38px 1fr; border-top: .5px solid var(--line); }
+.io:first-child { border-top: 0; }
+.io-l { padding: 5px 4px 5px 8px; font: 10.5px/1.6 var(--mono); color: var(--text2); opacity: .7; }
+.io-c { min-width: 0; padding: 4px 8px 4px 0; max-height: 64px; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 48px, transparent 64px); }
+.tl-box.full .io-c { max-height: 420px; overflow: auto; -webkit-mask-image: none; }
+.io-c pre { margin: 0; font: 11.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.io-c.err pre { color: var(--red-text); }
+.tl-diff { max-height: 360px; overflow: auto; font: 11.5px/1.55 var(--mono); }
+.dl { padding: 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.dl.dl-add { background: var(--add-bg); } .dl.dl-del { background: var(--del-bg); }
+.dl.dl-hd { height: 8px; }
+.tl-more { padding: 4px 10px; font-size: 11.5px; color: var(--text2); }
+.tl-md { margin: 6px 0 4px; padding: 8px 12px; border-left: 2px solid var(--line); }
+.todo { display: grid; gap: 2px; margin-top: 4px; }
+.td { display: flex; align-items: center; gap: 8px; color: var(--text2); }
+.td.in_progress { color: var(--text); font-weight: 500; }
+.td.completed { text-decoration: line-through; opacity: .75; }
+.td-box { width: 13px; height: 13px; flex: none; display: grid; place-items: center; border-radius: 3px; box-shadow: inset 0 0 0 1.2px var(--fill2); color: var(--ok); }
+.td-box .spin { width: 9px; height: 9px; }
+.tl-busy { color: var(--text2); font-style: italic; opacity: .85; }
+.chat-note { text-align: center; font-size: 12px; color: var(--text2); }
+.chat-note.err, .chat-note.mono { white-space: pre-wrap; text-align: left; font: 11.5px/1.5 var(--mono); }
+.chat-note.err { color: var(--red-text); }
+.chat-log .ask { margin: 14px auto 4px; animation: rise .22s var(--ease); }
+.composer { --cp-accent: var(--clay); position: relative; flex: none; display: flex; flex-direction: column; width: calc(100% - 32px); max-width: 680px; margin: 0 auto 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-elev); box-shadow: 0 6px 20px rgba(0, 0, 0, .1); }
+.chat[data-mode="plan"] .composer { --cp-accent: var(--accent-fill); border-color: color-mix(in srgb, var(--accent) 75%, transparent); }
+.chat[data-mode="acceptEdits"] .composer { border-color: color-mix(in srgb, var(--claude) 80%, transparent); }
+.chat[data-mode="bypassPermissions"] .composer { --cp-accent: #c74e39; border-color: color-mix(in srgb, #c74e39 70%, transparent); }
+.composer { transition: border-color .15s, box-shadow .15s; }
+.composer:focus-within { border-color: color-mix(in srgb, var(--cp-accent) 80%, transparent); box-shadow: 0 6px 20px rgba(0, 0, 0, .1), 0 0 0 3px color-mix(in srgb, var(--cp-accent) 14%, transparent); }
+.composer textarea { display: block; min-height: 44px; max-height: 240px; padding: 12px 14px 8px; border: 0; background: none; color: var(--text); font: 13.5px/1.5 var(--font); resize: none; outline: none; }
+.composer textarea::placeholder { color: var(--text2); }
+.cp-bar { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 8px; border-top: 1px solid var(--line); }
+.cp-chips { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.cp-bar .grow { flex: 1; }
+.cp-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border-radius: 7px; color: var(--text2); font-size: 12.5px; white-space: nowrap; }
+.cp-chip:hover { background: var(--fill); color: var(--text); }
+.cp-chip.mode { background: var(--fill2); color: var(--text); font-weight: 500; }
+.cp-chip .ic, .cp-chip .am { flex: none; }
+.cp-btn { flex: none; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: var(--cp-accent); color: #fff; }
+.cp-btn:disabled { background: var(--fill2); color: var(--text2); }
+.cp-btn .sq { width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
+.cc-skills { margin-top: 14px !important; border-radius: 14px; overflow: hidden; background: var(--bg-elev); box-shadow: 0 8px 28px rgba(0, 0, 0, .1), 0 0 0 .5px var(--line); animation: rise .22s var(--ease); }
+.sk-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 12px; border-bottom: .5px solid var(--line); }
+.sk-head .ac-tile { width: 34px; height: 34px; border-radius: 10px; }
+.sk-head b { display: block; font-size: 14px; font-weight: 600; }
+.sk-head small { font-size: 12px; color: var(--text2); }
+.sk-head input { margin-left: auto; width: 180px; height: 28px; padding: 0 10px; border: .5px solid var(--line); border-radius: 8px; background: var(--fill); color: var(--text); font: 12.5px var(--font); outline: none; }
+.sk-head input:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.cc-skills .sk-list { max-height: 360px; overflow-y: auto; padding: 6px; }
+.cc-skills .sk-empty { padding: 18px; text-align: center; font-size: 12px; color: var(--text2); }
+.cp-side { display: flex; align-items: center; gap: 2px; }
+.cp-ib { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: var(--text2); }
+.cp-ib:hover { background: var(--fill); color: var(--text); }
+.cp-ctx { display: inline-flex; align-items: center; gap: 6px; height: 24px; margin-right: 2px; padding: 0 8px; border-radius: 7px; background: var(--fill); font-size: 11.5px; color: var(--text2); cursor: default; }
+.cp-ctx b { font-weight: 600; color: var(--text); }
+.cp-chip.ctx { font-family: var(--mono); font-size: 12px; }
+.cp-chip.ctx.off { text-decoration: line-through; opacity: .55; }
+.cp-att { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 0; }
+.att { position: relative; width: 52px; height: 52px; border-radius: 7px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.att img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.att button { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .65); color: #fff; font-size: 12px; line-height: 1; }
+.m-user .m-imgs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.m-user .m-imgs img { max-width: 220px; max-height: 160px; border-radius: 6px; display: block; box-shadow: 0 0 0 1px var(--line); }
+.m-user > div:empty { display: none; }
+.ask-fb { width: 100%; min-height: 54px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--fill); color: var(--text); font: 13px/1.45 var(--font); resize: vertical; outline: none; }
+.ask-fb:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.q + .q { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.q-tag { display: inline-block; margin: 10px 0 4px; padding: 1px 7px; border-radius: 5px; background: var(--fill2); font-size: 11px; color: var(--text2); }
+.q-text { color: var(--text) !important; font-weight: 500; }
+.q-opts { display: grid; gap: 6px; margin-top: 8px; }
+.q-opt { display: grid; gap: 1px; padding: 8px 11px; border-radius: 8px; text-align: left; box-shadow: inset 0 0 0 1px var(--line); color: var(--text); }
+.q-opt:hover { background: var(--fill); }
+.q-opt[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.q-opt b { font-weight: 500; font-size: 13px; }
+.q-opt small { color: var(--text2); font-size: 12px; }
+.q-other { height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--text); font: 13px var(--font); outline: none; }
+.q-multi { margin-top: 4px; font-size: 11.5px; color: var(--text2); }
+.hist-pop { width: 340px; max-height: 420px; overflow-y: auto; }
+.hist-pop .menu-item { height: auto; min-height: 40px; align-items: flex-start; flex-direction: column; gap: 1px; padding: 6px 9px; white-space: normal; }
+.hist-pop .menu-item small { font-size: 11px; color: var(--text2); }
+.hist-pop .menu-item[aria-current="true"] b::after { content: " · atual"; font-weight: 400; color: var(--text2); }
+/* Fila, entrega, voltar no tempo, limite, versões, receitas */
+.cp-queue { display: grid; gap: 4px; padding: 8px 8px 0; }
+.cq-row { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 4px 0 10px; border-radius: 8px; background: var(--fill); font-size: 12.5px; }
+.cq-tag { flex: none; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); font-size: 10.5px; font-weight: 600; }
+.cq-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.deliver { flex: none; display: flex; align-items: center; gap: 8px; width: calc(100% - 32px); max-width: 680px; margin: 0 auto 8px; padding: 7px 8px 7px 12px; border-radius: 10px; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--line); font-size: 12.5px; color: var(--text2); animation: rise .2s var(--ease); }
+.deliver .btn { height: 26px; font-size: 12px; }
+.dl-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dl-main b { font-weight: 600; color: var(--text); }
+.dl-st { display: inline-flex; align-items: center; gap: 6px; }
+.dl-st i, .cmp-h i, .ver-b i { width: 7px; height: 7px; border-radius: 50%; background: var(--text2); }
+.dl-st.ok i, .st-done.ok { background: #30d158; }
+.dl-st.ok { color: var(--green-text); }
+.dl-st.bad i { background: #ff453a; } .dl-st.bad { color: var(--red-text); }
+.dl-st.run i { background: var(--orange); animation: tlBlink 1s linear infinite; }
+.add { color: var(--green-text); } .del { color: var(--red-text); }
+.m-user { position: relative; }
+.m-rw { position: absolute; top: 2px; right: 0; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: var(--text2); opacity: 0; transition: opacity .12s; }
+.m-user:hover .m-rw, .m-rw:focus-visible { opacity: 1; }
+.m-rw:hover { background: var(--fill); color: var(--text); }
+.pop.rw-pop { width: 290px; }
+.rw-item { height: auto !important; min-height: 44px; flex-direction: column; align-items: flex-start !important; gap: 1px !important; padding: 6px 9px !important; white-space: normal !important; }
+.rw-item small { font-size: 11.5px; color: var(--text2); }
+.rw-item:hover small { color: rgba(255, 255, 255, .8); }
+.lim { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--orange) 10%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--orange) 35%, transparent); font-size: 12.5px; }
+.lim b { display: block; font-weight: 600; }
+.lim small { color: var(--text2); }
+.lim .btn { height: 26px; font-size: 12px; }
+.vers { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+.ver-b { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 8px; background: var(--fill); font-size: 12px; font-weight: 600; color: var(--text); }
+.ver-b small { font-weight: 400; color: var(--text2); }
+.ver-b.on { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--accent) 45%, transparent); }
+.ver-b i.st-working, .cmp-h i.st-working { background: var(--orange); animation: tlBlink 1s linear infinite; }
+.ver-b i.st-needs, .cmp-h i.st-needs { background: #ff453a; }
+.ver-b i.st-done, .cmp-h i.st-done { background: #30d158; }
+.cmp { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.cmp-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border-radius: 12px; background: var(--fill); }
+.cmp-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cmp-h b { font-size: 14px; }
+.cmp-h .dl-st { font-size: 11.5px; color: var(--text2); }
+.cmp-stat { font-size: 12px; color: var(--text2); }
+.cmp-files { display: grid; gap: 2px; font: 11px var(--mono); }
+.cmp-files > div { display: flex; justify-content: space-between; gap: 8px; }
+.cmp-files > div > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-last { max-height: 220px; overflow-y: auto; padding: 8px 10px; border-radius: 8px; background: var(--bg-elev); font-size: 12px; }
+.cmp-acts { display: flex; gap: 6px; margin-top: auto; }
+.cmp-acts .btn { flex: 1; }
+.sh-sub { margin-top: 2px; font-size: 12px; color: var(--text2); }
+.t-acts { grid-column: 2 / -1; display: flex; gap: 6px; margin-top: 6px; }
+.t-acts button { height: 24px; padding: 0 10px; border-radius: 6px; background: var(--fill2); font-size: 11.5px; font-weight: 600; color: var(--text); }
+.t-acts button.go { background: var(--accent-fill); color: #fff; }
+.t-acts button:hover { filter: brightness(1.12); }
+.task[aria-current="true"] .t-acts button { background: rgba(255, 255, 255, .2); color: #fff; }
+.task[aria-current="true"] .t-acts button.go { background: #fff; color: var(--sel); }
+.pal-recipes { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pal-recipes > span { width: 52px; flex: none; font-size: 12px; color: var(--text2); }
+.rc-chip { height: 24px; padding: 0 10px; border-radius: 99px; background: var(--fill); font-size: 12px; color: var(--text); }
+.rc-chip:hover { background: var(--fill2); }
+.rc-chip.save { color: var(--accent-text); }
+.rc-row { align-items: flex-start !important; }
+.rc-row > span { display: grid; gap: 4px; }
+.rc-name, .rc-text { width: 100%; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--fill2); color: var(--text); font: 13px var(--font); outline: none; resize: vertical; }
+.rc-name { font-weight: 600; }
+.rc-text { font-size: 12px; }
+.cc-empty { min-height: calc(100% - 8px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--text2); user-select: none; }
+.cc-mark { display: flex; align-items: center; gap: 8px; font: 400 26px/1 ui-serif, "New York", Georgia, serif; letter-spacing: -.01em; color: var(--text2); }
+.cc-mark .am { width: 24px; height: 24px; }
+.cc-empty p { font-size: 12px; opacity: .8; }
+.cc-empty p.mono { font: 11px var(--mono); overflow-wrap: anywhere; }
+.cc-day { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 12px; color: var(--text2); opacity: .75; }
+.cc-day::before, .cc-day::after { content: ""; flex: 1; height: 8px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8'%3E%3Cpath d='M0 4q4-4 8 0t8 0' fill='none' stroke='%23888' stroke-opacity='.5'/%3E%3C/svg%3E") repeat-x center; }
+.cc-day + * { margin-top: 0 !important; }
+.ac { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 4; display: flex; flex-direction: column; max-height: 400px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--bg-elev) 84%, transparent); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: 0 18px 50px rgba(0, 0, 0, .26), 0 2px 6px rgba(0, 0, 0, .08), 0 0 0 .5px var(--line); animation: pop .16s var(--ease); transform-origin: bottom center; }
+.ac-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; scroll-padding: 30px 0 6px; }
+.ac-group { padding: 10px 10px 5px; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text2); opacity: .85; }
+.ac-group:first-child { padding-top: 4px; }
+.ac-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px 6px 8px; border-radius: 9px; text-align: left; color: var(--text); transition: background .12s; }
+.ac-row:hover { background: var(--fill); }
+.ac-row[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 15%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--accent) 40%, transparent); }
+.ac-tile { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--fill); box-shadow: inset 0 0 0 .5px var(--line); color: var(--text2); font: 600 12px/1 var(--font); }
+.ac-tile.cc { background: color-mix(in srgb, #d97757 16%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, #d97757 35%, transparent); color: #d97757; }
+.ac-tile.pl { color: #fff; box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .18), 0 1px 2px rgba(0, 0, 0, .15); }
+.ac-main { min-width: 0; display: grid; gap: 1px; }
+.ac-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
+.ac-name .sl { color: var(--text2); font-weight: 400; margin-right: 1px; }
+.ac-name .pfx { color: var(--text2); font-weight: 400; }
+.ac-name .hint { margin-left: 6px; font: 11px var(--mono); color: var(--text2); font-weight: 400; }
+.ac-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--text2); }
+.ac-row[aria-selected="true"] .ac-name { color: var(--accent-text); }
+.ac-badge { padding: 2px 7px; border-radius: 99px; background: var(--fill); font-size: 10.5px; color: var(--text2); white-space: nowrap; }
+.ac-foot { flex: none; display: flex; align-items: center; gap: 14px; padding: 7px 12px; border-top: .5px solid var(--line); font-size: 11px; color: var(--text2); }
+.ac-foot .grow { flex: 1; }
+.ac-foot kbd, .cc-skills kbd { display: inline-grid; place-items: center; min-width: 18px; height: 17px; margin-right: 4px; padding: 0 4px; border-radius: 4px; background: var(--fill2); font: 500 10.5px var(--font); color: var(--text); }
+
+
+
+
 /* Soltar arquivos */
 .drop-hint { position: absolute; inset: 8px; z-index: 6; display: grid; place-items: center; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--accent-text); font-weight: 600; pointer-events: none; }
 .xterm-host, .c-body { position: relative; }
@@ -579,10 +809,6 @@ html.native[data-theme="light"] { --bg-side: rgba(246, 246, 249, .46); --side-so
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <linearGradient id="ag-codex" gradientUnits="userSpaceOnUse" x1="12" x2="12" y1="0" y2="24"><stop stop-color="#b1a7ff"/><stop offset=".5" stop-color="#7a9dff"/><stop offset="1" stop-color="#3941ff"/></linearGradient>
-  <linearGradient id="ag-gemini-g" gradientUnits="userSpaceOnUse" x1="7" x2="11" y1="15.5" y2="12"><stop stop-color="#08b962"/><stop offset="1" stop-color="#08b962" stop-opacity="0"/></linearGradient>
-  <linearGradient id="ag-gemini-r" gradientUnits="userSpaceOnUse" x1="8" x2="11.5" y1="5.5" y2="11"><stop stop-color="#f94543"/><stop offset="1" stop-color="#f94543" stop-opacity="0"/></linearGradient>
-  <linearGradient id="ag-gemini-y" gradientUnits="userSpaceOnUse" x1="3.5" x2="17.5" y1="13.5" y2="12"><stop stop-color="#fabc12"/><stop offset=".46" stop-color="#fabc12" stop-opacity="0"/></linearGradient>
 </defs></svg>
 <div class="desktop">
   <main class="window sidebar-open companion-open" id="win">
@@ -597,7 +823,7 @@ html.native[data-theme="light"] { --bg-side: rgba(246, 246, 249, .46); --side-so
       <button class="search" data-act="palette"><i data-ic="search"></i><span>Buscar ou executar</span><kbd>⌘K</kbd></button>
       <button class="proj-switch" id="proj-switch" data-act="proj-switch" aria-haspopup="true" aria-expanded="false"></button>
       <nav class="side-scroll" id="side-list"></nav>
-      <div class="side-foot" id="side-foot"></div>
+      <div class="side-use" id="side-use" hidden></div><div class="side-foot" id="side-foot"></div>
     </aside>
 
     <section class="content">
@@ -610,6 +836,7 @@ html.native[data-theme="light"] { --bg-side: rgba(246, 246, 249, .46); --side-so
         <section class="term" aria-label="Terminal do agente">
           <div class="transcript" id="transcript" tabindex="0"></div>
           <div class="xterm-host" id="xterm-host" hidden></div>
+          <div class="chat" id="chat" hidden><div class="chat-log" id="chat-log" aria-live="polite"></div><div class="deliver" id="deliver" hidden></div><div class="composer"><div class="ac" id="chat-ac" role="listbox" hidden></div><div class="cp-queue" id="cp-queue" hidden></div><div class="cp-att" id="cp-att" hidden></div><textarea id="chat-input" rows="1" aria-label="Mensagem para o agente"></textarea><div class="cp-bar"><span class="cp-chips" id="cp-bar"></span><span class="grow"></span><span class="cp-side" id="cp-side"></span><button class="cp-btn" id="chat-btn" data-act="chat-btn"></button></div></div></div>
           <div class="sh-split" id="sh-split" role="separator" aria-label="Redimensionar o terminal" hidden></div>
           <div class="shell-pane" id="shell-pane" hidden><div class="sh-bar"><span class="path" id="sh-path"></span><button class="ib" data-act="shell" aria-label="Fechar o terminal (continua rodando)" title="Fechar (continua rodando)"><svg class="ic" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg></button></div><div class="xterm-host" id="shell-host"></div></div>
           <div id="ask-slot"></div>
@@ -682,30 +909,18 @@ const $ = id => document.getElementById(id);
 const LOGOS = {"mesa": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxYzFjMWYiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIxNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmY3YTQ1IiBzdHJva2Utd2lkdGg9IjYiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI0LjUiIGZpbGw9IiNmZjdhNDUiLz48L3N2Zz4=", "atlas": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZjNkMmUiLz48cGF0aCBkPSJNMTQgNDcgMzIgMTVsMTggMzJ6IiBmaWxsPSIjMzRkMzk5Ii8+PHBhdGggZD0iTTI1IDQ3IDMyIDM0bDcgMTN6IiBmaWxsPSIjMGYzZDJlIi8+PC9zdmc+", "ripple": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwYjI1MzAiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIxOSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjJkM2VlIiBzdHJva2Utd2lkdGg9IjQiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI5IiBmaWxsPSIjMjJkM2VlIi8+PC9zdmc+", "canteiro": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiNmZmZmZmYiLz48cGF0aCBkPSJNMjEgMzBWMTloMjJ2MTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2UwMjYxYiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHJlY3QgeD0iMTMiIHk9IjMwIiB3aWR0aD0iMzgiIGhlaWdodD0iMTgiIHJ4PSI0IiBmaWxsPSIjZTAyNjFiIi8+PC9zdmc+"};
 const baseProjects = window.__TAURI__ ? [] : [
   { id: 'mesa', name: 'Mesa', path: '~/dev/Mesa', color: '#e2603a', logo: LOGOS.mesa, logoSrc: 'public/favicon.svg', mode: 'auto', agent: 'claude' },
-  { id: 'atlas', name: 'Atlas', path: '~/dev/Atlas', color: '#10936b', logo: LOGOS.atlas, logoSrc: 'apps/web/app/icon.svg', mode: 'auto', agent: 'codex' },
+  { id: 'atlas', name: 'Atlas', path: '~/dev/Atlas', color: '#10936b', logo: LOGOS.atlas, logoSrc: 'apps/web/app/icon.svg', mode: 'auto', agent: 'claude' },
   { id: 'ripple', name: 'Ripple', path: '~/dev/ripple', color: '#22d3ee', logo: LOGOS.ripple, logoSrc: 'apps/web/app/icon.svg', mode: 'auto', agent: 'claude' },
-  { id: 'canteiro', name: 'Canteiro', path: '~/dev/canteiro', color: '#e0261b', logo: LOGOS['canteiro'], logoSrc: 'src/app/icon.png', mode: 'auto', agent: 'codex' }
+  { id: 'canteiro', name: 'Canteiro', path: '~/dev/canteiro', color: '#e0261b', logo: LOGOS['canteiro'], logoSrc: 'src/app/icon.png', mode: 'auto', agent: 'claude' }
 ];
 
 
 /* Agentes que o Dayshift sabe iniciar, com a marca oficial de cada um (desenhos do Simple Icons e do Lobe Icons).
    Cada camada é um path; as marcadas com extra somem na versão de uma cor só (a lista de tarefas). */
-const GEMINI_D = "M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z";
 const AGENTS = {
   claude: { name: 'Claude Code', cmd: 'claude', art: [{ d: "m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z", fill: '#d97757' }] },
-  codex: { name: 'Codex', cmd: 'codex', art: [{ d: "M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z", fill: 'url(#ag-codex)', evenodd: true }] },
-  gemini: { name: 'Gemini CLI', cmd: 'gemini', art: [
-    { d: GEMINI_D, fill: '#3186ff' },
-    { d: GEMINI_D, fill: 'url(#ag-gemini-g)', extra: true },
-    { d: GEMINI_D, fill: 'url(#ag-gemini-r)', extra: true },
-    { d: GEMINI_D, fill: 'url(#ag-gemini-y)', extra: true }
-  ] },
-  opencode: { name: 'OpenCode', cmd: 'opencode', art: [
-    { d: 'M22 24H2V0h20zM17 4.8H7v14.4h10z', fill: 'currentColor', evenodd: true },
-    { d: 'M17 9.6H7v9.6h10z', fill: 'currentColor', opacity: .4 }
-  ] }
 };
-const AGENT_ORDER = ['claude', 'codex', 'gemini', 'opencode'];
+const AGENT_ORDER = ['claude'];
 /* Quanto o agente pode fazer sozinho. Vazio: o que já está configurado no próprio agente. */
 const PERMS = {
   '': { name: 'Padrão do agente', short: 'Padrão', desc: 'Usa a configuração que você já tem no agente.' },
@@ -716,10 +931,10 @@ const PERMS = {
   bypassPermissions: { name: 'Sem perguntas', short: 'Sem perguntas', desc: 'Faz tudo sem pedir. Use só quando confiar na tarefa.' }
 };
 const PERM_ORDER = ['', 'manual', 'acceptEdits', 'auto', 'plan', 'bypassPermissions'];
-const hasPerms = agent => ['claude', 'codex', 'gemini'].includes(agent);
+const hasPerms = agent => agent === 'claude';
 const permFor = pid => { const p = P(pid); return p && p.perm != null ? p.perm : ((ui.settings || {}).perm || ''); };
 /* No navegador o protótipo finge o que foi encontrado nesta máquina; no app, detect_agents responde. */
-let installed = { claude: '~/.local/bin/claude', codex: '/opt/homebrew/bin/codex' };
+let installed = { claude: '~/.local/bin/claude' };
 const isInstalled = id => !!installed[id];
 const firstInstalled = () => AGENT_ORDER.find(isInstalled) || null;
 const agentName = id => (AGENTS[id] || { name: id }).name;
@@ -827,7 +1042,7 @@ const tasks = [
   },
   {
     id: 'passkey', title: 'Login com passkey', project: 'atlas', state: 'needs', status: 'Pergunta: manter senha?', when: '9 min',
-    agent: 'codex', branch: 'tarefa/login-passkey', mem: 388, ports: [[5173, 'web']], url: null,
+    agent: 'claude', branch: 'tarefa/login-passkey', mem: 388, ports: [[5173, 'web']], url: null,
     lines: [
       ['user', 'Adiciona login com passkey na tela de entrada.'],
       ['say', 'Vou usar WebAuthn sobre o backend que já existe em contas/.'],
@@ -836,7 +1051,7 @@ const tasks = [
       ['tool', 'Write', 'api/contas/views/passkey.py'], ['out', '+58 −0'],
       ['say', 'Cadastro e entrada com passkey funcionam no ambiente local. Antes de remover qualquer coisa, preciso de uma decisão.']
     ],
-    ask: { type: 'question', title: 'Codex tem uma pergunta', text: 'Mantenho o login por senha como alternativa para quem ainda não tem passkey?', options: ['Só passkey', 'Manter senha'] },
+    ask: { type: 'question', title: 'Claude Code tem uma pergunta', text: 'Mantenho o login por senha como alternativa para quem ainda não tem passkey?', options: ['Só passkey', 'Manter senha'] },
     after: { status: 'Ajustando a tela de entrada', lines: [['say', 'Entendido. Ajustando a tela de entrada.'], ['run', 'Editando login.component.html', 'esc para interromper']] },
     files: [['web/src/app/login/login.component.ts', 42, 6], ['api/contas/views/passkey.py', 58, 0]]
   },
@@ -866,7 +1081,7 @@ const tasks = [
   },
   {
     id: 'pdf', title: 'Relatório de obra em PDF', project: 'canteiro', state: 'working', status: 'Lendo 12 arquivos', when: '',
-    agent: 'codex', branch: 'tarefa/relatorio-pdf', mem: 274, ports: [], url: null,
+    agent: 'claude', branch: 'tarefa/relatorio-pdf', mem: 274, ports: [], url: null,
     lines: [
       ['user', 'Gera o relatório semanal da obra em PDF com fotos e medições.'],
       ['tool', 'Search', 'pattern: "medicao", path: "src"'], ['out', '12 arquivos'],
@@ -889,7 +1104,7 @@ const tasks = [
   },
   {
     id: 'deps', title: 'Atualizar dependências', project: 'atlas', state: 'done', status: 'Para revisar · +41 −38', when: '3 h',
-    agent: 'codex', branch: 'tarefa/atualizar-deps', mem: 0, ports: [], url: null,
+    agent: 'claude', branch: 'tarefa/atualizar-deps', mem: 0, ports: [], url: null,
     lines: [
       ['user', 'Atualiza as dependências com correção de segurança.'],
       ['tool', 'Bash', 'npm audit fix'], ['out', '7 pacotes atualizados'],
@@ -903,7 +1118,7 @@ const tasks = [
 
 
 const STORE = 'dayshift-proto-v2';
-const REAL_KEYS = ['id', 'title', 'project', 'agent', 'perm', 'branch', 'cwd', 'repo', 'base', 'baseRef', 'sessionId', 'state', 'status', 'changedAt', 'pinned', 'archived', 'removed', 'pr', 'prUrl', 'url', 'files'];
+const REAL_KEYS = ['id', 'title', 'project', 'agent', 'perm', 'branch', 'cwd', 'repo', 'base', 'baseRef', 'sessionId', 'model', 'state', 'status', 'changedAt', 'pinned', 'archived', 'removed', 'pr', 'prUrl', 'url', 'files'];
 const stateGroups = [['needs', 'Precisa de você', 'Nada esperando por você.'], ['working', 'Trabalhando', 'Nenhum agente trabalhando.'], ['done', 'Pronto', 'Nada pronto ainda.']];
 const stateOrder = { needs: 0, working: 1, done: 2 };
 /* Cor só do ícone de letra, para projetos sem logo. */
@@ -911,7 +1126,7 @@ const swatches = ['#ff453a', '#ff9f0a', '#30d158', '#40c8e0', '#0a84ff', '#bf5af
 const mqMid = matchMedia('(max-width: 1080px)');
 const mqSmall = matchMedia('(max-width: 720px)');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-const ui = { sel: 'cmv', tab: 'browser', file: 0, filter: null, sidebar: !mqSmall.matches, companion: !mqMid.matches,
+const ui = { sel: 'cmv', tab: 'browser', file: 0, filter: null, sidebar: !mqSmall.matches, companion: false,
   group: 'state', collapsed: {}, showArchived: false, lastAgent: null, recent: {}, extEditor: null, editing: null, editWhere: null, popKey: null, popProj: null };
 let projects = baseProjects.map(p => ({ ...p }));
 
@@ -940,14 +1155,14 @@ function save() {
       tasks: Object.fromEntries(tasks.map(t => [t.id, { title: t.title, project: t.project, pinned: !!t.pinned, archived: !!t.archived }])),
       real: tasks.filter(t => t.real).map(t => Object.fromEntries(REAL_KEYS.filter(k => t[k] != null).map(k => [k, t[k]]))),
       created: tasks.filter(t => t.created && !t.real).map(({ id, title, project, agent, branch }) => ({ id, title, project, agent, branch })),
-      ui: { group: ui.group, collapsed: ui.collapsed, showArchived: ui.showArchived, lastAgent: ui.lastAgent, recent: ui.recent, extEditor: ui.extEditor, settings: ui.settings, onboarded: ui.onboarded, shellH: ui.shellH }
+      ui: { group: ui.group, collapsed: ui.collapsed, showArchived: ui.showArchived, lastAgent: ui.lastAgent, recent: ui.recent, extEditor: ui.extEditor, settings: ui.settings, onboarded: ui.onboarded, shellH: ui.shellH, companion: ui.companion }
     }));
   } catch (e) {}
 }
 
 const P = id => projects.find(p => p.id === id) || projects[0];
 /* Agente de uma tarefa nova: o do projeto; senão o último usado; senão o primeiro instalado. */
-const agentFor = pid => { const p = P(pid); return [p.agent, ui.lastAgent].find(a => a && isInstalled(a)) || firstInstalled(); };
+const agentFor = pid => { const p = P(pid); return [p.agent, ui.lastAgent].find(a => a && AGENT_ORDER.includes(a) && isInstalled(a)) || firstInstalled(); };
 const cur = () => tasks.find(t => t.id === ui.sel) || tasks[0];
 const pending = () => tasks.filter(t => t.state === 'needs' && !t.archived);
 const vt = fn => (document.startViewTransition && !reduce.matches) ? document.startViewTransition(fn) : fn();
@@ -975,10 +1190,16 @@ function taskRow(t) {
   const title = ui.editing === t.id && ui.editWhere === 'side'
     ? `<input class="t-edit" id="rename" value="${esc(t.title)}" aria-label="Nome da tarefa">`
     : `<span class="t-title">${esc(t.title)}</span>`;
-  const sub = `<span class="t-sub"><span>${esc(t.status)}</span></span>`;
+  const sub = `<span class="t-sub"><span>${esc(t.status)}</span></span>${t.state === 'needs' && t.ask && t.ask.chat ? quickActs(t) : ''}`;
   return `<div class="task st-${t.state}${t.archived ? ' archived' : ''}" role="button" tabindex="0" data-act="select" data-id="${t.id}" aria-current="${t.id === ui.sel}" style="view-transition-name:task-${t.id}">
     ${st}${title}<span class="t-end">${t.pinned ? `<span class="t-pin" title="Fixada">${icon('pin', 13)}</span>` : ''}<span class="t-agent" title="${esc(agentName(t.agent))}">${agentMark(t.agent, 12, true)}</span><span class="t-when num">${esc(whenOf(t))}</span><button class="t-more" data-act="task-menu" data-id="${t.id}" aria-label="Opções de ${esc(t.title)}">${icon('more', 16)}</button></span>
     ${sub}</div>`;
+}
+function quickActs(t) {
+  const a = t.ask, b = (act, label, go) => `<button class="${go ? 'go' : ''}" data-act="${act}" data-id="${t.id}">${label}</button>`;
+  if (a.type === 'plan') return `<span class="t-acts">${b('qa-plan', 'Aprovar plano', true)}${b('select', 'Ver')}</span>`;
+  if (a.type === 'questions') return `<span class="t-acts">${b('select', 'Responder', true)}</span>`;
+  return `<span class="t-acts">${b('qa-allow', 'Permitir', true)}${b('qa-deny', 'Negar')}</span>`;
 }
 const sorted = (list, byState) => list.slice().sort((a, b) => (!!b.pinned - !!a.pinned) || (byState ? stateOrder[a.state] - stateOrder[b.state] : 0));
 function groupHeader(key, labelHTML, n, extra = '') {
@@ -1043,6 +1264,72 @@ function projSwitchPop() {
 }
 function setFilter(id) { ui.filter = id || null; closePop(); renderSidebar(); }
 
+/* Uso do plano do Claude (sessão de 5 h e semana): vem em toda resposta do agente e, sem agente
+   rodando, do /usage, que é local e não gasta do limite. */
+let planUse = (() => { try { return JSON.parse(localStorage.getItem('dayshift-plan-use') || 'null'); } catch (e) { return null; } })();
+function setUsage(u) {
+  planUse = { ...(planUse || {}), ...Object.fromEntries(Object.entries(u).filter(([, v]) => v != null)), when: Date.now() };
+  try { localStorage.setItem('dayshift-plan-use', JSON.stringify(planUse)); } catch (e) {}
+  renderUsage();
+}
+const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+function parseReset(str) {
+  const m = /([A-Z][a-z]{2})\w* (\d+)(?:,? (\d{4}))?(?: at (\d+)(?::(\d+))?\s*(am|pm))?/i.exec(str || '');
+  if (!m) { const h = /(\d+)(?::(\d+))?\s*(am|pm)/i.exec(str || ''); if (!h) return 0; const d = new Date(); d.setHours((+h[1] % 12) + (/pm/i.test(h[3]) ? 12 : 0), +(h[2] || 0), 0, 0); if (d < Date.now()) d.setDate(d.getDate() + 1); return +d; }
+  const d = new Date(m[3] ? +m[3] : new Date().getFullYear(), MONTHS[m[1].toLowerCase()] ?? 0, +m[2], m[4] ? (+m[4] % 12) + (/pm/i.test(m[6]) ? 12 : 0) : 0, +(m[5] || 0));
+  if (!m[3] && d < Date.now() - 864e5) d.setFullYear(d.getFullYear() + 1);
+  return +d;
+}
+function parseUsageText(txt) {
+  const out = {}, models = [];
+  const ses = /Current session:\s*(\d+)% used(?:\s*·\s*resets ([^\n]+))?/i.exec(txt);
+  if (ses) out.five = { u: +ses[1], at: parseReset(ses[2]) };
+  const wk = /Current week \(all models\):\s*(\d+)% used(?:\s*·\s*resets ([^\n]+))?/i.exec(txt);
+  if (wk) out.week = { u: +wk[1], at: parseReset(wk[2]) };
+  for (const m of txt.matchAll(/Current week \((?!all models)([^)]+)\):\s*(\d+)% used/gi)) models.push({ name: m[1], u: +m[2] });
+  if (models.length) out.models = models;
+  out.sub = /subscription/i.test(txt);
+  return out;
+}
+let usageBusy = false;
+async function refreshUsage(force) {
+  const expired = planUse && [planUse.five, planUse.week].some(x => x && x.at && x.at < Date.now() && x.at > planUse.when);
+  if (!T || usageBusy || (!force && !expired && planUse && Date.now() - planUse.when < 4 * 60e3)) return;
+  usageBusy = true;
+  try { const p = parseUsageText(await T.core.invoke('chat_usage')); if (p.five || p.week) setUsage(p); } catch (e) {}
+  finally { usageBusy = false; renderUsage(); }
+}
+function resetWhen(ms) {
+  if (!ms) return '';
+  const d = new Date(ms), now = new Date(), mins = Math.round((ms - Date.now()) / 60e3);
+  if (mins <= 0) return 'já liberou';
+  if (mins < 60) return `volta em ${mins} min`;
+  const hm = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return `volta às ${hm}`;
+  return `volta ${d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}, ${hm}`;
+}
+function useRow(label, x) {
+  if (x.at && x.at < Date.now()) x = { u: 0, at: 0, fresh: true };
+  const cls = x.u >= 90 ? ' hot' : x.u >= 75 ? ' warn' : '';
+  return `<div class="su-row${cls}"><span>${esc(label)} <b>${x.u}%</b></span><span>${esc(x.fresh ? 'renovada' : resetWhen(x.at))}</span><span class="su-bar"><i style="width:${Math.min(100, Math.max(2, x.u))}%"></i></span></div>`;
+}
+function renderUsage() {
+  const el = $('side-use');
+  if (!T || !planUse || !(planUse.five || planUse.week)) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<div class="su-head">${agentMark('claude', 12, true)}Uso do Claude<small>${esc(relWhen(planUse.when) === 'agora' ? 'agora' : 'há ' + relWhen(planUse.when))}</small></div>${planUse.five ? useRow('Sessão', planUse.five) : ''}${planUse.week ? useRow('Semana', planUse.week) : ''}`;
+  el.setAttribute('data-act', 'use-pop');
+  el.setAttribute('role', 'button');
+  el.setAttribute('title', 'Ver o uso do plano');
+}
+function usePop(el) {
+  const u = planUse || {};
+  const rows = [u.five && useRow('Sessão atual (5 h)', u.five), u.week && useRow('Semana, todos os modelos', u.week), ...(u.models || []).map(m => useRow('Semana, ' + m.name, { u: m.u, at: u.week && u.week.at }))].filter(Boolean).join('');
+  openPop('use', `<h3>Uso do plano do Claude</h3>${rows || '<p class="pm-note">Ainda sem dados.</p>'}<p class="note">Conta o uso de todas as sessões do Claude Code, não só as do Dayshift.</p><button class="btn" data-act="use-refresh">Atualizar agora</button>`, 'sheet use-pop', r => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top - r.height - 8 }; });
+}
+setInterval(() => { refreshUsage(); renderUsage(); }, 60e3);
+setTimeout(() => { renderUsage(); refreshUsage(); }, 800);
+
 function renderSideFoot() {
   syncAttention();
   let txt;
@@ -1094,32 +1381,33 @@ function renderStatus() {
   const path = t.real ? esc(home(t.cwd)) : worktree(t);
   $('status').innerHTML = `${t.branch ? `<span>${icon('branch', 14)}${esc(t.branch)}</span>` : ''}<span class="path">${path}</span><span class="grow"></span>${t.real && t.cwd && !t.removed ? `<button class="st-btn" data-act="shell" aria-pressed="${!!t.shellOpen}" title="Terminal na pasta da tarefa (⌃\`)">${shells.has(shId(t)) ? '<i></i>' : ''}${icon('term', 13)}Terminal</button>` : ''}${ports}<span class="num">${mem}</span>`;
 }
-const WELCOME = `<div class="welcome"><span class="glyph">${icon('sun', 22)}</span><b>Nenhuma tarefa ainda</b><p>Uma tarefa é um pedido para o seu agente. O Dayshift cria um worktree e uma branch só para ela e abre o Claude Code ou o Codex lá dentro.</p><div class="row"><button class="btn primary" data-act="new">Nova tarefa <kbd>⌘N</kbd></button><button class="btn" data-act="proj-add">Adicionar projeto</button></div></div>`;
+const WELCOME = `<div class="welcome"><span class="glyph">${icon('sun', 22)}</span><b>Nenhuma tarefa ainda</b><p>Uma tarefa é um pedido para o seu agente. O Dayshift cria um worktree e uma branch só para ela e abre o Claude Code lá dentro.</p><div class="row"><button class="btn primary" data-act="new">Nova tarefa <kbd>⌘N</kbd></button><button class="btn" data-act="proj-add">Adicionar projeto</button></div></div>`;
 function renderMain() {
   renderTitleBar();
   const t = cur(), tr = $('transcript'), host = $('xterm-host'), slot = $('ask-slot'), real = isReal(t);
   const swapped = ui.lastMain !== (t && t.id);
   ui.lastMain = t && t.id;
   $('win').classList.toggle('win-empty', !t);
+  const chat = real && viewOf(t) === 'chat';
+  $('chat').hidden = !chat;
   $('shell-pane').hidden = $('sh-split').hidden = !(real && t.shellOpen);
   slot.className = real ? 'ask-float' : '';
-  if (swapped && !reduce.matches) { const el = real ? host : tr; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
+  if (swapped && !reduce.matches) { const el = chat ? $('chat') : real ? host : tr; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
   if (!real && T) keepTerms([]);
   if (!t) { host.hidden = true; tr.hidden = false; tr.innerHTML = WELCOME; slot.innerHTML = ''; renderStatus(); return; }
   if (real) {
-    tr.hidden = true; host.hidden = false;
+    tr.hidden = true; host.hidden = chat;
     host.querySelectorAll('.t-over').forEach(n => n.remove());
     if (t.shellOpen) { $('shell-pane').style.height = (ui.shellH || 220) + 'px'; $('sh-path').textContent = home(t.cwd); }
-    if (!TD) { keepTerms([]); needTerminal().then(() => { if (cur() === t) renderMain(); }).catch(e => toast(String(e))); }
+    if (!TD) { keepTerms([]); if (t.shellOpen) needTerminal().then(() => { if (cur() === t) renderMain(); }).catch(e => toast(String(e))); }
     else {
-      keepTerms([t.id, ...(t.shellOpen ? [shId(t)] : [])]);
-      mountTerm(t.id, host, t);
+      keepTerms(t.shellOpen ? [shId(t)] : []);
       if (t.shellOpen) mountTerm(shId(t), $('shell-host'), t);
     }
-    if (!t.running && t.cwd && !t.removed) host.insertAdjacentHTML('beforeend', `<div class="t-over"><span>${t.paused ? 'Pausada para liberar memória' : t.status === 'Agente encerrado' ? 'Agente encerrado' : 'Sessão pausada'}</span><button class="btn primary" data-act="resume">Retomar ${esc(agentName(t.agent))} <kbd>↩</kbd></button></div>`);
     requestAnimationFrame(fitAll);
     const fresh = t.ask && !t.ask.shown;
-    slot.innerHTML = t.ask ? realAskHTML(t) : '';
+    slot.innerHTML = '';
+    if (chat) renderChat(t);
     if (fresh) { t.ask.shown = true; requestAnimationFrame(() => { const b = $('ask-ok'); if (b) b.focus(); }); }
     renderStatus();
     return;
@@ -1450,12 +1738,9 @@ function mountTerm(id, host, t) {
   made.open(el);
   x = { ...made, el, id, size: '' };
   terms.set(id, x);
-  const isAgent = id === t.id;
   made.term.onData(d => {
-    if (!ptyLive(id)) { if (isAgent && d === '\r' && t.cwd && !t.removed) resumeTask(t); return; }
+    if (!ptyLive(id)) return;
     T.core.invoke('pty_write', { id, data: d }).catch(() => {});
-    // Sem ganchos de início (Codex, Gemini…): Enter no terminal quer dizer que o agente voltou a trabalhar.
-    if (isAgent && t.agent !== 'claude' && d.includes('\r') && t.state !== 'working') setState(t, 'working', 'Trabalhando');
   });
   made.term.onBinary(d => ptyLive(id) && T.core.invoke('pty_write', { id, data: d }).catch(() => {}));
   const chan = new T.core.Channel();
@@ -1516,18 +1801,10 @@ function toolStatus(name, input) {
   if (name === 'TodoWrite') return 'Organizando os passos';
   return name ? 'Usando ' + name : 'Trabalhando';
 }
-function onHook({ task, src, payload: d, req }) {
+function onHook({ task, payload: d }) {
   const t = tasks.find(x => x.id === task);
   if (!t || !d || typeof d !== 'object') return;
-  if (src === 'codex') {
-    if (d['thread-id']) t.sessionId = d['thread-id'];
-    setState(t, 'done', firstLine(d['last-assistant-message']) || 'Sua vez');
-    refreshDiff(t);
-    return;
-  }
   if (d.session_id) t.sessionId = d.session_id;
-  if (d.hook_event_name === 'PermissionRequest') { if (req) onPermission(t, d, req); return; }
-  if (t.ask && t.ask.real && /^(UserPromptSubmit|Stop|SessionStart)$/.test(d.hook_event_name)) { t.ask = null; if (cur() === t) renderMain(); }
   switch (d.hook_event_name) {
     case 'UserPromptSubmit': setState(t, 'working', 'Pensando'); break;
     case 'PreToolUse': setState(t, 'working', toolStatus(d.tool_name, d.tool_input)); break;
@@ -1542,26 +1819,842 @@ function onHook({ task, src, payload: d, req }) {
   }
 }
 
-async function startTask(t, { prompt, resume } = {}) {
-  t.running = true; t.paused = false; t.pausing = false;
-  const old = terms.get(t.id);
-  if (old && resume) old.term.reset();
-  setState(t, 'working', resume ? 'Retomando a sessão' : `Iniciando ${agentName(t.agent)}`);
+function startTask(t, opts = {}) { return startChat(t, opts); }
+function resumeTask(t) { if (!t.running) startTask(t, { resume: t.sessionId || 'last' }); }
+function stopTask(t) { if (t.running) T.core.invoke('pty_kill', { id: t.id }).catch(() => {}); }
+/* Encerra mesmo travada (o agente nem abriu ou não responde): mata o que houver e arquiva. */
+function endTask(t) {
+  if (!isReal(t)) return;
+  T.core.invoke('pty_kill', { id: t.id }).catch(() => {});
+  if (shells.has(shId(t))) T.core.invoke('pty_kill', { id: shId(t) }).catch(() => {});
+  Object.assign(t, { running: false, ask: null, pausing: false, restart: false });
+  setState(t, 'done', 'Encerrada');
+  setArchived([t], true);
+}
+
+/* Claude Code como chat: o agente roda em stream-json e a conversa é desenhada aqui. O terminal da tarefa
+   fica só para o shell. */
+const chats = new Map();
+/* Comandos, skills, modelos e conta, como o Claude Code respondeu ao initialize. Guardado para o
+   autocompletar funcionar antes de abrir uma conversa. */
+let ccMeta = (() => { try { return JSON.parse(localStorage.getItem('dayshift-cc-meta') || 'null'); } catch (e) { return null; } })();
+function setMeta(m, cwd) {
+  ccMeta = { cwd: cwd || '', commands: m.commands || [], models: m.models || [], account: m.account || null, version: m.claude_code_version || '' };
+  try { localStorage.setItem('dayshift-cc-meta', JSON.stringify(ccMeta)); } catch (e) {}
+}
+const ctlWait = new Map();
+let ctlSeq = 0;
+function chatControl(t, request) {
+  const id = 'r' + (++ctlSeq);
+  return new Promise((ok, fail) => {
+    ctlWait.set(id, { ok, fail });
+    chatWrite(t, { type: 'control_request', request_id: id, request }).catch(e => { ctlWait.delete(id); fail(e); });
+  });
+}
+const viewOf = t => isReal(t) ? 'chat' : 'term';
+function chatOf(t) {
+  let c = chats.get(t.id);
+  if (!c) { c = { items: [], tools: new Map(), live: null, busy: false, loading: null, open: new Map(), draft: '' }; chats.set(t.id, c); }
+  return c;
+}
+const chatWrite = (t, o) => T.core.invoke('chat_send', { id: t.id, line: JSON.stringify(o) });
+const chatReply = (t, id, response) => chatWrite(t, { type: 'control_response', response: { subtype: 'success', request_id: id, response } });
+const clip = (s, n = 4000) => s.length > n ? s.slice(0, n) + '\n…' : s;
+
+/* A conversa gravada pelo Claude Code, para quem reabre o app com a tarefa pausada. */
+function loadHistory(t) {
+  const c = chatOf(t);
+  return c.loading || (c.loading = (async () => {
+    if (!t.sessionId || !T) return;
+    let lines = [];
+    try { lines = await T.core.invoke('chat_history', { session: t.sessionId }); } catch (e) { return; }
+    const live = c.items; c.items = []; c.tools = new Map();
+    for (const l of lines) { try { ingest(t, JSON.parse(l), true); } catch (e) {} }
+    c.items.push(...live);
+    c.live = null;
+  })());
+}
+
+const blocksOf = m => typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : (m.content || []);
+const resultText = x => typeof x === 'string' ? x : Array.isArray(x) ? x.map(b => b.type === 'text' ? b.text : b.type === 'image' ? '[imagem]' : '').join('\n') : '';
+function ingest(t, o, past) {
+  const c = chatOf(t);
+  if (o.parent_tool_use_id || o.isSidechain) return;
+  switch (o.type) {
+    case 'control_response': {
+      const r = o.response || {}, w = ctlWait.get(r.request_id);
+      if (r.request_id === 'init') { if (r.subtype === 'success') { setMeta(r.response || {}, t.cwd); c.meta = true; } }
+      else if (w) { ctlWait.delete(r.request_id); r.subtype === 'success' ? w.ok(r.response || {}) : w.fail(r.error || 'erro'); return; }
+      else return;
+      break;
+    }
+    case 'rate_limit_event': {
+      const info = o.rate_limit_info || {}, w = info.unifiedWindows || {};
+      if (info.status && !/^allowed/.test(info.status)) c.limitAt = (info.resetsAt || 0) * 1000;
+      const take = x => x && x.utilization != null ? { u: Math.round(x.utilization * 100), at: (x.resetsAt || 0) * 1000 } : null;
+      setUsage({ five: take(w.five_hour), week: take(w.seven_day) });
+      return;
+    }
+    case 'system':
+      if (o.subtype === 'init') {
+        c.info = { model: o.model, mode: o.permissionMode, version: o.claude_code_version, skills: o.skills || [] };
+        if (o.session_id && t.sessionId !== o.session_id) { t.sessionId = o.session_id; save(); }
+      }
+      else if (o.subtype === 'compact_boundary') c.items.push({ k: 'note', text: 'Conversa resumida para caber no contexto' });
+      else return;
+      break;
+    case 'stream_event': return onDelta(t, c, o.event || {});
+    case 'assistant': {
+      c.live = null;
+      if (o.uuid) c.lastUuid = o.uuid;
+      const u = (o.message || {}).usage, used = u ? (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0) : 0;
+      if (used) c.ctxUsed = used;
+      for (const b of blocksOf(o.message || {})) {
+        if (b.type === 'text' && b.text.trim()) { c.items.push({ k: 'text', text: b.text }); if (!past) sawPR(t, b.text); }
+        else if (b.type === 'tool_use') { const it = { k: 'tool', id: b.id, name: b.name, input: b.input || {}, res: null }; c.items.push(it); c.tools.set(b.id, it); }
+      }
+      break;
+    }
+    case 'user': {
+      if (o.isMeta) return;
+      if (o.isReplay) {
+        const it = [...c.items].reverse().find(x => x.k === 'user' && !x.uuid);
+        if (it && o.uuid) { it.uuid = o.uuid; it.prev = c.lastUuid || null; }
+        return;
+      }
+      const firstUser = past && blocksOf(o.message || {}).some(b => b.type === 'text' || b.type === 'image'), before = c.items.length, prevUuid = c.lastUuid;
+      const data = o.tool_use_result || o.toolUseResult, pastImgs = [];
+      for (const b of blocksOf(o.message || {})) {
+        if (b.type === 'image' && past && b.source && b.source.data) { pastImgs.push(`data:${b.source.media_type};base64,${b.source.data}`); continue; }
+        if (b.type === 'tool_result') {
+          const it = c.tools.get(b.tool_use_id);
+          if (it) { it.res = { text: resultText(b.content), err: !!b.is_error, data: data && typeof data === 'object' ? data : null }; if (!past && it.name === 'Bash') sawPR(t, it.res.text); }
+        } else if (b.type === 'text') {
+          const s = b.text || '';
+          const cmd = s.match(/<command-name>([^<]*)<\/command-name>/);
+          if (/^\[Request interrupted/.test(s)) { if ((c.items[c.items.length - 1] || {}).text !== 'Interrompido') c.items.push({ k: 'note', text: 'Interrompido' }); }
+          // O texto de uma skill carregada vem como mensagem de usuário; quem chamou já aparece na conversa.
+          else if (/^Base directory for this skill:/.test(s)) continue;
+          else if (past && cmd) { const a = (s.match(/<command-args>([\s\S]*?)<\/command-args>/) || [])[1] || ''; c.items.push({ k: 'user', text: ('/' + cmd[1].replace(/^\//, '') + ' ' + a).trim() }); }
+          else if (past && !/^\s*</.test(s)) c.items.push({ k: 'user', text: s });
+        }
+      }
+      if (pastImgs.length) {
+        const last = c.items[c.items.length - 1];
+        if (last && last.k === 'user' && !last.imgs) last.imgs = pastImgs; else c.items.push({ k: 'user', text: '', imgs: pastImgs });
+      }
+      if (firstUser && c.items.length > before && c.items[c.items.length - 1].k === 'user' && o.uuid) Object.assign(c.items[c.items.length - 1], { uuid: o.uuid, prev: prevUuid || null });
+      if (o.uuid && !firstUser) c.lastUuid = o.uuid;
+      break;
+    }
+    case 'result': {
+      c.live = null; c.busy = false;
+      const mu = o.modelUsage && Object.values(o.modelUsage)[0];
+      if (mu && mu.contextWindow) c.ctxWin = mu.contextWindow;
+      if (o.total_cost_usd != null) c.cost = o.total_cost_usd;
+      if (c.stopping) { if ((c.items[c.items.length - 1] || {}).text !== 'Interrompido') c.items.push({ k: 'note', text: 'Interrompido' }); }
+      else if ((o.subtype !== 'success' || o.is_error) && !past && limitHit(t, c, o)) {}
+      else if (o.subtype !== 'success' || o.is_error) c.items.push({ k: 'note', err: true, text: String(o.result || (o.errors || []).join('\n') || 'O agente parou com erro.') });
+      const stopped = c.stopping;
+      c.stopping = false;
+      if (t.state === 'working') setState(t, 'done', 'Sua vez');
+      refreshDiffSoon(t);
+      if (!past && !stopped) setTimeout(() => flushQueue(t), 0);
+      break;
+    }
+    case 'control_request': return onChatRequest(t, o);
+    case 'stderr': {
+      const last = c.items[c.items.length - 1];
+      if (last && last.k === 'note' && last.stderr) last.text = clip(last.text + '\n' + o.text, 3000);
+      else c.items.push({ k: 'note', stderr: true, text: o.text });
+      break;
+    }
+    default: return;
+  }
+  if (!past) drawChatSoon(t);
+}
+function onDelta(t, c, ev) {
+  if (ev.type === 'content_block_start') {
+    const b = ev.content_block || {};
+    c.live = b.type === 'text' ? { k: 'text', text: '' } : b.type === 'tool_use' ? { k: 'tool', name: b.name, input: {}, res: null } : null;
+  } else if (ev.type === 'content_block_delta' && c.live && c.live.k === 'text' && ev.delta && ev.delta.type === 'text_delta') {
+    c.live.text += ev.delta.text;
+  } else return;
+  drawLiveSoon(t);
+}
+
+/* Pedidos de permissão: o mesmo cartão do terminal, respondido pelo stdin. */
+function onChatRequest(t, o) {
+  const r = o.request || {};
+  if (r.subtype !== 'can_use_tool') {
+    chatWrite(t, { type: 'control_response', response: { subtype: 'error', request_id: o.request_id, error: 'Não suportado pelo Dayshift' } }).catch(() => {});
+    return;
+  }
+  const chat = { id: o.request_id, input: r.input || {} };
+  if (r.tool_name === 'ExitPlanMode') {
+    t.ask = { type: 'plan', real: true, chat, title: 'Plano pronto', sugg: [], rules: [] };
+    setState(t, 'needs', 'Plano pronto para aprovar');
+    if (cur() === t) renderMain();
+    return;
+  }
+  if (r.tool_name === 'AskUserQuestion') {
+    t.ask = { type: 'questions', real: true, chat, title: 'Pergunta', sugg: [], rules: [], qs: chat.input.questions || [], picks: {}, other: {} };
+    setState(t, 'needs', 'Tem uma pergunta para você');
+    if (cur() === t) renderMain();
+    return;
+  }
+  const p = P(t.project), rules = permRules(r.permission_suggestions);
+  if (rules.length && rules.every(x => (p.allow || []).includes(x))) { chatReply(t, o.request_id, { behavior: 'allow', updatedInput: r.input || {} }).catch(() => {}); return; }
+  t.ask = askFor(t, { tool_name: r.tool_name, tool_input: r.input, permission_suggestions: r.permission_suggestions });
+  t.ask.chat = { id: o.request_id, input: r.input || {} };
+  setState(t, 'needs', 'Q' + t.ask.title.slice(agentName(t.agent).length + 2));
   if (cur() === t) renderMain();
-  const x = terms.get(t.id);
-  if (x) fitTerm(t.id);
+}
+
+async function startChat(t, { prompt, resume, images = [], ctx = '', resumeAt = null }) {
+  const c = chatOf(t), has = !!(prompt || images.length);
+  c.meta = false;
+  t.running = true; t.paused = false; t.pausing = false;
+  await loadHistory(t);
+  if (has) { c.items.push({ k: 'user', text: prompt || '', imgs: images.map(imgURL) }); c.busy = true; }
+  setState(t, has ? 'working' : 'done', has ? 'Pensando' : 'Sua vez');
+  if (cur() === t) renderMain();
   try {
-    await T.core.invoke('pty_spawn', { args: { id: t.id, cwd: t.cwd, agent: t.agent, prompt: prompt || null, resume: resume || null, perm: t.perm || null, cols: x ? x.term.cols : 120, rows: x ? x.term.rows : 32 } });
-    if (x) { x.size = x.term.cols + 'x' + x.term.rows; if (cur() === t) x.term.focus(); }
+    await T.core.invoke('chat_spawn', { args: { id: t.id, cwd: t.cwd, prompt: null, resume: resume || null, perm: t.perm || null, model: t.model || null, resumeAt: resume && resumeAt || null } });
+    if (has) await chatWrite(t, { type: 'user', message: { role: 'user', content: userContent(prompt, images, ctx) } });
   } catch (e) {
-    t.running = false;
-    if (x) x.term.write(`\r\n\x1b[31m${e}\x1b[0m\r\n`); else toast(String(e));
+    t.running = false; c.busy = false;
+    c.items.push({ k: 'note', err: true, text: String(e) });
     setState(t, 'done', 'Não iniciou');
     if (cur() === t) renderMain();
   }
 }
-function resumeTask(t) { if (!t.running) startTask(t, { resume: t.sessionId || 'last' }); }
-function stopTask(t) { if (t.running) T.core.invoke('pty_kill', { id: t.id }).catch(() => {}); }
+/* Mandar uma mensagem: direto, na fila (agente ocupado) ou abrindo o agente de novo. */
+function deliverMsg(t, m) {
+  const c = chatOf(t);
+  if (!t.running) {
+    const resumeAt = t.resumeAt || null; t.resumeAt = null; save();
+    startTask(t, { prompt: m.text, resume: t.sessionId || null, images: m.images || [], ctx: m.ctx || '', resumeAt });
+    return;
+  }
+  if (c.busy) { (c.queue = c.queue || []).push(m); paintQueue(t); return; }
+  c.items.push({ k: 'user', text: m.text, imgs: (m.images || []).map(imgURL) }); c.busy = true;
+  setState(t, 'working', 'Pensando');
+  if (cur() === t) renderChat(t, true);
+  chatWrite(t, { type: 'user', message: { role: 'user', content: userContent(m.text, m.images, m.ctx) } }).catch(e => toast(String(e)));
+}
+function flushQueue(t) {
+  const c = chatOf(t);
+  if (!c.queue || !c.queue.length || c.busy || !t.running || t.ask) return;
+  deliverMsg(t, c.queue.shift()); paintQueue(t);
+}
+function paintQueue(t) {
+  if (cur() !== t) return;
+  const q = chatOf(t).queue || [], el = $('cp-queue');
+  el.hidden = !q.length;
+  el.innerHTML = q.map((m, i) => `<div class="cq-row"><span class="cq-tag">Na fila${q.length > 1 ? ' ' + (i + 1) : ''}</span><span class="cq-text">${esc(m.text || (m.images || []).length + ' imagem(ns)')}</span><button class="cp-ib" data-act="cq-edit" data-i="${i}" title="Tirar da fila e editar" aria-label="Editar">${icon('pencil', 13)}</button><button class="cp-ib" data-act="cq-rm" data-i="${i}" title="Tirar da fila" aria-label="Tirar da fila">×</button></div>`).join('');
+}
+
+/* Voltar no tempo: os arquivos voltam pelo ponto de restauração do Claude Code e a conversa
+   continua de antes da mensagem, numa cópia nova da sessão. */
+function rewindPop(t, i, el) {
+  const it = chatOf(t).items[i];
+  if (!it || !it.uuid) { toast('Esta mensagem é anterior aos pontos de restauração. Dá para voltar a partir das próximas.'); return; }
+  openPop('rw', `<div class="menu-label">Voltar para antes desta mensagem</div>
+    <button class="menu-item rw-item" data-act="rw-go" data-i="${i}" data-v="files"><b>Conversa e arquivos</b><small>Desfaz o que o agente mudou nos arquivos daqui em diante</small></button>
+    <button class="menu-item rw-item" data-act="rw-go" data-i="${i}" data-v=""><b>Só a conversa</b><small>Os arquivos ficam como estão agora</small></button>`, 'menu rw-pop', below(el));
+}
+const waitFor = async (fn, ms = 15000) => { for (let n = 0; n < ms / 100 && !fn(); n++) await new Promise(r => setTimeout(r, 100)); return fn(); };
+async function rewindTo(t, i, files) {
+  closePop();
+  const c = chatOf(t), it = c.items[i];
+  if (!it || !it.uuid) return;
+  setState(t, 'working', 'Voltando no tempo');
+  try {
+    if (files) {
+      if (!t.running) { startTask(t, { resume: t.sessionId || null }); await waitFor(() => t.running && chatOf(t).meta); }
+      const r = await chatControl(t, { subtype: 'rewind_files', user_message_id: it.uuid });
+      if (r && r.canRewind === false) toast('Os arquivos não puderam voltar' + (r.error ? ': ' + r.error : '') + '. Só a conversa voltou.');
+    }
+    if (t.running) { stopTask(t); await waitFor(() => !t.running, 8000); }
+  } catch (e) { toast('Não deu para voltar os arquivos: ' + e); }
+  c.items = c.items.slice(0, i); c.queue = []; c.busy = false; c.ctxUsed = 0;
+  c.draft = it.text || ''; c.attach = [];
+  t.resumeAt = it.prev || null;
+  if (!it.prev) t.sessionId = null;
+  t.ask = null; save();
+  setState(t, 'done', files ? 'Voltou com os arquivos' : 'Voltou a conversa');
+  if (cur() === t) { $('chat-input').dataset.task = ''; renderMain(); refreshDiff(t); const inp = $('chat-input'); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+}
+
+/* Limite do plano: a tarefa espera e continua sozinha quando a sessão de 5 h liberar. */
+function limitHit(t, c, o) {
+  const txt = String(o.result || '');
+  if (!(c.limitAt > Date.now() || /usage limit|hit your limit|limit reached|rate limit/i.test(txt))) return false;
+  const at = c.limitAt > Date.now() ? c.limitAt : planUse && planUse.five && planUse.five.at > Date.now() ? planUse.five.at : Date.now() + 60 * 60e3;
+  t.limitResume = at; c.limitAt = 0; save();
+  c.items.push({ k: 'limit', at });
+  setState(t, 'done', 'Limite do plano · continua ' + resetWhen(at).replace(/^volta /, ''));
+  return true;
+}
+function continueTask(t, text = 'Continue de onde parou.') { t.limitResume = null; save(); deliverMsg(t, { text }); }
+setInterval(() => { for (const t of tasks) if (t.limitResume && !t.removed && Date.now() > t.limitResume + 60e3) continueTask(t); }, 30e3);
+
+/* Entrega: PR com título e descrição escritos pelo agente, status do CI e juntar quando passar. */
+const PR_PROMPT = 'Prepare a entrega desta tarefa: faça commit de tudo o que mudou (mensagem no padrão do repositório), envie a branch e abra um pull request com `gh pr create`, com título e descrição em português dizendo o que mudou e como testar. Não faça merge. No fim, responda só com a URL do PR.';
+function askPR(t) { t.prAsked = true; save(); deliverMsg(t, { text: PR_PROMPT }); paintDeliver(t); }
+function sawPR(t, text) {
+  if (t.prUrl || !text) return;
+  const m = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/.exec(text);
+  if (!m) return;
+  t.prUrl = m[0]; t.pr = 'PR aberto'; save();
+  setTimeout(() => pollPR(t), 3000);
+}
+function checksOf(list) {
+  if (!list || !list.length) return 'none';
+  const bad = ['FAILURE', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'ERROR', 'STARTUP_FAILURE'];
+  if (list.some(x => bad.includes(x.conclusion) || bad.includes(x.state))) return 'fail';
+  if (list.some(x => (x.status && x.status !== 'COMPLETED') || x.state === 'PENDING' || x.state === 'EXPECTED')) return 'pending';
+  return 'pass';
+}
+async function pollPR(t) {
+  if (!T || !t.prUrl || !t.cwd || !t.branch) return;
+  let j;
+  try { j = JSON.parse(await T.core.invoke('task_pr_status', { cwd: t.cwd, branch: t.branch })); } catch (e) { return; }
+  const was = t.prState || {};
+  t.prState = { n: j.number, state: j.state, checks: checksOf(j.statusCheckRollup), merge: j.mergeStateStatus, draft: j.isDraft };
+  t.prUrl = j.url || t.prUrl;
+  const ps = t.prState;
+  if (ps.state === 'MERGED' && was.state !== 'MERGED') { t.autoMerge = false; setState(t, 'done', 'PR juntado'); }
+  else if (t.autoMerge && ps.state === 'OPEN') {
+    if (ps.checks === 'fail') { t.autoMerge = false; setState(t, 'needs', 'Verificações falharam no PR'); }
+    else if ((ps.checks === 'pass' || ps.checks === 'none') && !['DIRTY', 'BLOCKED', 'BEHIND'].includes(ps.merge)) await mergePR(t);
+  } else if (ps.checks === 'fail' && was.checks !== 'fail') setState(t, 'needs', 'Verificações falharam no PR');
+  save();
+  if (cur() === t) { paintDeliver(t); renderCompanionHead(); }
+  renderSidebar();
+}
+async function mergePR(t) {
+  try { await T.core.invoke('task_pr_merge', { cwd: t.cwd, branch: t.branch }); t.autoMerge = false; t.prState = { ...(t.prState || {}), state: 'MERGED' }; setState(t, 'done', 'PR juntado'); toast('PR juntado na ' + (t.baseRef || 'main') + '.'); }
+  catch (e) { t.autoMerge = false; setState(t, 'needs', 'Não deu para juntar o PR'); toast(String(e)); }
+  save(); if (cur() === t) paintDeliver(t);
+}
+setInterval(() => { for (const t of tasks) if (t.prUrl && !t.removed && !(t.prState && ['MERGED', 'CLOSED'].includes(t.prState.state))) pollPR(t); }, 60e3);
+setTimeout(() => { for (const t of tasks) if (t.prUrl && !t.removed && !(t.prState && ['MERGED', 'CLOSED'].includes(t.prState.state))) pollPR(t); }, 4000);
+const CHECKS = { pass: ['ok', 'Verificações ok'], fail: ['bad', 'Verificações falharam'], pending: ['run', 'Rodando verificações'], none: ['', 'Sem verificações'] };
+function paintDeliver(t) {
+  const el = $('deliver'), c = chatOf(t);
+  const add = (t.files || []).reduce((n, f) => n + f[1], 0), del = (t.files || []).reduce((n, f) => n + f[2], 0);
+  const ps = t.prState || {};
+  let h = '';
+  if (t.removed || !t.branch) h = '';
+  else if (t.prUrl) {
+    const [cls, label] = ps.state === 'MERGED' ? ['ok', 'Juntado na ' + (t.baseRef || 'main')] : ps.state === 'CLOSED' ? ['', 'PR fechado'] : CHECKS[ps.checks || 'none'];
+    const act = ps.state === 'OPEN' ? (ps.checks === 'fail' ? `<button class="btn" data-act="pr-fix">Pedir para corrigir</button>` : t.autoMerge ? `<button class="btn" data-act="pr-auto" data-v="">Cancelar juntar</button>` : ps.checks === 'pass' || ps.checks === 'none' ? `<button class="btn primary" data-act="pr-merge">Juntar agora</button>` : `<button class="btn primary" data-act="pr-auto" data-v="1">Juntar quando passar</button>`) : '';
+    h = `${icon('branch', 14)}<span class="dl-main"><b>PR${ps.n ? ' #' + ps.n : ''}</b><span class="dl-st ${cls}"><i></i>${esc(t.autoMerge && ps.state === 'OPEN' ? label + ' · junta quando passar' : label)}</span></span><span class="grow"></span><button class="btn plain" data-act="pr-open">Ver PR</button>${act}`;
+  } else if ((t.files || []).length && !c.busy) {
+    const merge = finishFor(t.project) === 'merge';
+    h = `<span class="dl-main"><b>${t.files.length} ${t.files.length === 1 ? 'arquivo alterado' : 'arquivos alterados'}</b><span class="num"><span class="add">+${add}</span> <span class="del">−${del}</span></span></span><span class="grow"></span><button class="btn plain" data-act="dl-diff">Ver alterações</button>${merge ? `<button class="btn primary" data-act="merge">Juntar na ${esc(t.baseRef || 'main')}</button>` : `<button class="btn primary" data-act="pr-ask"${t.prAsked && c.busy ? ' disabled' : ''}>Abrir PR</button>`}`;
+  }
+  el.hidden = !h; el.innerHTML = h;
+}
+
+/* Versões: o mesmo pedido em 2 ou 3 worktrees, para comparar e ficar com a melhor. */
+const groupOf = t => t.group ? tasks.filter(x => x.group === t.group).sort((a, b) => a.ver - b.ver) : [];
+function versionsHTML(t) {
+  const g = groupOf(t);
+  if (g.length < 2) return '';
+  return `<div class="vers">${g.map(x => `<button class="ver-b${x === t ? ' on' : ''}" data-act="select" data-id="${x.id}"><i class="st-${x.state}"></i>v${x.ver}<small>${x.files && x.files.length ? x.files.length + ' arq.' : esc(STATE_LABEL[x.state] || '')}</small></button>`).join('')}<span class="grow"></span><button class="btn plain" data-act="ver-compare">Comparar</button></div>`;
+}
+async function compareVersions(t) {
+  const g = groupOf(t);
+  openSheet('compare');
+  $('sh-head').innerHTML = `<h2>Comparar versões</h2><p class="sh-sub">${esc(t.title.replace(/ · v\d+$/, ''))}</p>`;
+  $('sh-body').innerHTML = '<p class="pm-note">Carregando…</p>';
+  $('sh-foot').innerHTML = '<span class="grow"></span><button class="btn primary" data-act="sheet-close">Fechar</button>';
+  await Promise.all(g.map(x => Promise.all([refreshDiff(x), loadHistory(x)])));
+  const last = x => { const it = [...chatOf(x).items].reverse().find(i => i.k === 'text'); return it ? it.text : ''; };
+  $('sh-body').innerHTML = `<div class="cmp">${g.map(x => {
+    const add = (x.files || []).reduce((n, f) => n + f[1], 0), del = (x.files || []).reduce((n, f) => n + f[2], 0);
+    return `<div class="cmp-col"><div class="cmp-h"><b>v${x.ver}</b><span class="dl-st"><i class="st-${x.state}"></i>${esc(x.status || '')}</span></div>
+      <div class="cmp-stat num">${(x.files || []).length} arquivos · <span class="add">+${add}</span> <span class="del">−${del}</span></div>
+      <div class="cmp-files">${(x.files || []).slice(0, 12).map(f => `<div><span>${esc(f[0])}</span><span class="num"><span class="add">+${f[1]}</span> <span class="del">−${f[2]}</span></span></div>`).join('') || '<p class="pm-note">Nada alterado ainda.</p>'}</div>
+      <div class="cmp-last msg-ai md-prev">${last(x) ? md(clip(last(x), 900)) : '<p class="pm-note">Sem resposta ainda.</p>'}</div>
+      <div class="cmp-acts"><button class="btn" data-act="ver-open" data-id="${x.id}">Abrir</button><button class="btn primary" data-act="ver-keep" data-id="${x.id}">Ficar com esta</button></div></div>`;
+  }).join('')}</div>`;
+}
+function keepVersion(id) {
+  const t = tasks.find(x => x.id === id); if (!t) return;
+  for (const x of groupOf(t)) if (x !== t) endTask(x);
+  t.group = null; t.title = t.title.replace(/ · v\d+$/, ''); save();
+  if (sheet.open) sheet.close(); select(t.id); toast('Ficou a v' + t.ver + '. As outras versões foram encerradas; os worktrees continuam lá até você remover.');
+}
+
+/* Receitas: pedidos prontos com modo e modelo, no ⌘K e na nova tarefa. */
+const DEFAULT_RECIPES = [
+  { id: 'r1', name: 'Corrigir bug', text: 'Investigue a causa e corrija o bug: ', perm: '' },
+  { id: 'r2', name: 'Revisar a branch', text: 'Revise as mudanças desta branch contra a base e aponte problemas de correção e riscos. Não edite código.', perm: 'plan' },
+  { id: 'r3', name: 'Atualizar dependências', text: 'Atualize as dependências do projeto para as versões compatíveis mais recentes, rode o build e corrija o que quebrar.', perm: 'acceptEdits' }
+];
+const recipes = () => (settings().recipes = settings().recipes || DEFAULT_RECIPES.map(r => ({ ...r })));
+function useRecipe(r) {
+  openPalette('new');
+  palq.value = r.text; palState.perm = r.perm || palState.perm; palState.model = r.model || '';
+  renderPalette(); palq.focus(); palq.setSelectionRange(palq.value.length, palq.value.length);
+}
+function saveRecipe() {
+  const text = palq.value.trim(); if (!text) { toast('Escreva o pedido antes de salvar como receita.'); return; }
+  const name = text.split(/\s+/).slice(0, 4).join(' ').replace(/[:,.]$/, '');
+  recipes().push({ id: 'r' + Date.now().toString(36), name, text, perm: palState.perm || '', model: palState.model || '' });
+  save(); toast(`Receita “${name}” salva. Renomeie em Ajustes.`); renderPalette(); palq.focus();
+}
+function recipesPrefsHTML() {
+  return recipes().map((r, i) => `<div class="pf-row rc-row" data-i="${i}"><span><input class="rc-name" value="${esc(r.name)}" aria-label="Nome da receita"><textarea class="rc-text" rows="2" aria-label="Pedido">${esc(r.text)}</textarea></span><select class="rc-perm" aria-label="Modo">${PERM_ORDER.map(m => `<option value="${m}"${m === (r.perm || '') ? ' selected' : ''}>${esc(PERMS[m].short)}</option>`).join('')}</select><button class="cp-ib" data-act="rc-del" data-i="${i}" title="Apagar receita" aria-label="Apagar receita">${icon('close', 14)}</button></div>`).join('') + '<div class="pf-row"><span></span><button class="btn" data-act="rc-add">Nova receita</button></div>';
+}
+const imgURL = im => `data:${im.mediaType};base64,${im.data}`;
+function userContent(text, images, ctx) {
+  const content = [];
+  if (ctx) content.push({ type: 'text', text: ctx });
+  if (text) content.push({ type: 'text', text });
+  for (const im of images || []) content.push({ type: 'image', source: { type: 'base64', media_type: im.mediaType, data: im.data } });
+  return content;
+}
+/* O arquivo aberto no editor vai junto como contexto, como na extensão; dá para desligar na pílula. */
+function ctxFile(t) { const f = activeFile(t); return f && !f.preview ? f.path : null; }
+function ctxLine(t) {
+  const f = ctxFile(t), c = chatOf(t);
+  return f && c.ctxOff !== f ? `<ide_opened_file>O usuário está com o arquivo ${f} aberto no editor do Dayshift. Pode ou não ter relação com o pedido.</ide_opened_file>` : '';
+}
+function addImage(t, im) {
+  const c = chatOf(t);
+  c.attach = [...(c.attach || []), im].slice(0, 8);
+  paintAttach(t); paintComposer(t); $('chat-input').focus();
+}
+function paintAttach(t) {
+  const c = chatOf(t), el = $('cp-att'), list = c.attach || [];
+  el.hidden = !list.length;
+  el.innerHTML = list.map((im, i) => `<span class="att"><img src="${imgURL(im)}" alt=""><button data-act="att-rm" data-i="${i}" aria-label="Tirar imagem">×</button></span>`).join('');
+}
+function sendChat(t) {
+  const inp = $('chat-input'), text = inp.value.trim();
+  if (!isReal(t) || !t.cwd || t.removed) return;
+  const c = chatOf(t), images = c.attach || [];
+  if (!text && !images.length) return;
+  inp.value = ''; c.draft = ''; growInput(); closeAc();
+  if (/^\/skills\s*$/.test(text)) {
+    c.items.push({ k: 'skills' });
+    if (!t.running) startTask(t, { resume: t.sessionId || null });
+    renderChat(t, true); return;
+  }
+  if (/^\/model\s*$/.test(text)) { modelPop(t, above($('cp-model'))); return; }
+  const ctx = ctxLine(t);
+  c.attach = []; paintAttach(t);
+  deliverMsg(t, { text, images, ctx });
+}
+function interruptChat(t) {
+  const c = chatOf(t);
+  if (!t.running || !c.busy || c.stopping) return;
+  c.stopping = true;
+  if (t.ask && t.ask.chat) t.ask = null;
+  chatWrite(t, { type: 'control_request', request_id: 'int' + Date.now(), request: { subtype: 'interrupt' } }).catch(() => {});
+  renderChat(t);
+}
+
+/* Cartões que pedem você: plano para aprovar, perguntas com opções, permissão. */
+function chatAskHTML(t) {
+  const a = t.ask;
+  if (a.type === 'plan') return `<div class="ask" role="alertdialog" aria-label="Plano pronto"><div class="ask-h">O plano está pronto</div><p>Revise o plano acima. Como o ${esc(agentName(t.agent))} deve seguir?</p>
+    <textarea class="ask-fb" id="plan-fb" placeholder="O que mudar no plano (opcional, para continuar planejando)"></textarea>
+    <div class="ask-actions"><button class="btn" data-act="plan-no">Continuar planejando</button><span class="grow"></span><button class="btn" data-act="plan-ok" data-v="manual">Aprovar e perguntar antes de editar</button><button class="btn primary" id="ask-ok" data-act="plan-ok" data-v="acceptEdits">Aprovar e aceitar edições <kbd>↩</kbd></button></div></div>`;
+  if (a.type === 'questions') {
+    const ready = a.qs.every((q, i) => (a.picks[i] && a.picks[i].size) || (a.other[i] || '').trim());
+    return `<div class="ask" role="alertdialog" aria-label="Pergunta"><div class="ask-h">${a.qs.length > 1 ? 'O ' + esc(agentName(t.agent)) + ' tem perguntas' : 'O ' + esc(agentName(t.agent)) + ' tem uma pergunta'}</div>
+      ${a.qs.map((q, qi) => `<div class="q">${q.header ? `<span class="q-tag">${esc(q.header)}</span>` : ''}<p class="q-text">${esc(q.question || '')}</p><div class="q-opts">${(q.options || []).map((o, oi) => `<button class="q-opt" data-act="q-pick" data-q="${qi}" data-o="${oi}" aria-pressed="${!!(a.picks[qi] && a.picks[qi].has(oi))}"><b>${esc(o.label || '')}</b>${o.description ? `<small>${esc(o.description)}</small>` : ''}</button>`).join('')}<input class="q-other" data-q="${qi}" placeholder="Outra resposta" value="${esc(a.other[qi] || '')}" aria-label="Outra resposta"></div>${q.multiSelect ? '<p class="q-multi">Pode escolher mais de uma.</p>' : ''}</div>`).join('')}
+      <div class="ask-actions"><button class="btn" data-act="deny">Pular</button><span class="grow"></span><button class="btn primary" id="ask-ok" data-act="q-send"${ready ? '' : ' disabled'}>Responder <kbd>↩</kbd></button></div></div>`;
+  }
+  return realAskHTML(t);
+}
+function answerPlan(t, mode) {
+  const a = t.ask;
+  if (!a || a.type !== 'plan') return;
+  const fb = (($('plan-fb') || {}).value || '').trim();
+  t.ask = null;
+  if (mode) {
+    chatReply(t, a.chat.id, { behavior: 'allow', updatedInput: a.chat.input }).catch(e => toast(String(e)));
+    t.perm = mode; save();
+    chatControl(t, { subtype: 'set_permission_mode', mode }).catch(() => {});
+    setState(t, 'working', 'Executando o plano');
+  } else {
+    chatReply(t, a.chat.id, { behavior: 'deny', message: 'O usuário quer continuar planejando antes de executar.' + (fb ? ' O que ele pediu: ' + fb : '') }).catch(e => toast(String(e)));
+    setState(t, 'working', 'Continuando o plano');
+  }
+  if (cur() === t) { renderMain(); renderTitleBar(); $('chat-input').focus(); }
+}
+function pickOption(t, qi, oi) {
+  const a = t.ask; if (!a || a.type !== 'questions') return;
+  const q = a.qs[qi], set = a.picks[qi] || new Set();
+  if (q.multiSelect) set.has(oi) ? set.delete(oi) : set.add(oi);
+  else { set.clear(); set.add(oi); a.other[qi] = ''; }
+  a.picks[qi] = set;
+  renderChat(t);
+}
+function answerQuestions(t) {
+  const a = t.ask; if (!a || a.type !== 'questions') return;
+  const answers = {};
+  a.qs.forEach((q, i) => {
+    const labels = [...(a.picks[i] || [])].sort().map(oi => (q.options[oi] || {}).label).filter(Boolean);
+    const other = (a.other[i] || '').trim(); if (other) labels.push(other);
+    if (labels.length) answers[q.question] = labels.join(', ');
+  });
+  t.ask = null;
+  chatReply(t, a.chat.id, { behavior: 'allow', updatedInput: { ...a.chat.input, answers } }).catch(e => toast(String(e)));
+  setState(t, 'working', 'Continuando');
+  if (cur() === t) { renderMain(); $('chat-input').focus(); }
+}
+$('chat-log').addEventListener('input', e => {
+  const t = cur(), el = e.target;
+  if (t && el.classList.contains('sk-q')) {
+    const c = chatOf(t), card = el.closest('.cc-skills'); c.skq = el.value;
+    const tmp = document.createElement('div'); tmp.innerHTML = skillsHTML(t, c);
+    card.querySelector('.sk-list').replaceWith(tmp.querySelector('.sk-list'));
+    card.querySelector('.sk-head small').textContent = tmp.querySelector('.sk-head small').textContent;
+    return;
+  }
+  if (!t || !t.ask || t.ask.type !== 'questions' || !el.classList.contains('q-other')) return;
+  const qi = +el.dataset.q; t.ask.other[qi] = el.value;
+  if (el.value.trim() && !t.ask.qs[qi].multiSelect && t.ask.picks[qi]) { t.ask.picks[qi].clear(); el.closest('.q').querySelectorAll('.q-opt').forEach(b => b.setAttribute('aria-pressed', 'false')); }
+  const ready = t.ask.qs.every((q, i) => (t.ask.picks[i] && t.ask.picks[i].size) || (t.ask.other[i] || '').trim());
+  const ok = $('ask-ok'); if (ok) ok.disabled = !ready;
+});
+
+/* Conversas anteriores desta pasta e conversa nova. */
+async function histPop(t, el) {
+  let list = [];
+  try { list = await T.core.invoke('chat_sessions', { cwd: t.cwd }); } catch (e) {}
+  const rows = list.length ? list.map(x => `<button class="menu-item" data-act="hist-open" data-v="${esc(x.id)}" aria-current="${x.id === t.sessionId}"><b>${esc(x.title)}</b><small>${esc(relWhen(x.modified))}</small></button>`).join('') : '<p class="pm-note">Nenhuma conversa ainda nesta pasta.</p>';
+  openPop('hist', `<div class="menu-label">Conversas nesta tarefa</div>${rows}`, 'menu hist-pop', above(el));
+}
+async function switchSession(t, id) {
+  closePop();
+  if (id && id === t.sessionId) return;
+  if (t.running) { stopTask(t); for (let i = 0; i < 40 && t.running; i++) await new Promise(r => setTimeout(r, 100)); }
+  if (t.running) { toast('O agente não parou. Tente de novo.'); return; }
+  chats.delete(t.id); t.sessionId = id || null; t.ask = null; save();
+  setState(t, 'done', id ? 'Conversa retomada' : 'Conversa nova');
+  if (cur() === t) { renderMain(); $('chat-input').focus(); }
+}
+const fmtTok = n => n >= 1e6 ? (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : Math.round(n / 1000) + ' mil';
+function ctxHTML(c) {
+  if (!c.ctxUsed) return '';
+  const win = c.ctxWin || 200000, pct = Math.min(100, Math.round(c.ctxUsed / win * 100)), r = 5.5, len = 2 * Math.PI * r;
+  const cost = c.cost ? ` · esta sessão: US$ ${c.cost.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '';
+  return `<span class="cp-ctx num" title="Contexto usado: ${fmtTok(c.ctxUsed)} de ${fmtTok(win)} tokens${cost}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/><circle cx="7" cy="7" r="${r}" fill="none" stroke="${pct > 80 ? '#c74e39' : 'currentColor'}" stroke-width="2" stroke-dasharray="${(len * pct / 100).toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 7 7)" stroke-linecap="round"/></svg>Contexto <b>${pct}%</b></span>`;
+}
+
+/* Desenho */
+let chatRaf = 0, liveRaf = 0;
+function drawChatSoon(t) {
+  if (cur() !== t || chatRaf) return;
+  chatRaf = requestAnimationFrame(() => { chatRaf = 0; const x = cur(); if (x && viewOf(x) === 'chat') renderChat(x); });
+}
+function drawLiveSoon(t) {
+  if (cur() !== t || liveRaf) return;
+  liveRaf = requestAnimationFrame(() => { liveRaf = 0; const x = cur(); if (x && viewOf(x) === 'chat') paintLive(x); });
+}
+const md = text => EDS ? EDS.renderMarkdown(text) : `<p class="pre">${esc(text)}</p>`;
+const nearEnd = el => el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+function renderChat(t, toEnd) {
+  const c = chatOf(t), log = $('chat-log');
+  if (!c.loading && !t.running) loadHistory(t).then(() => drawChatSoon(t));
+  if (!EDS) needEditor().then(() => drawChatSoon(t)).catch(() => {});
+  const stick = toEnd || log.dataset.task !== t.id || nearEnd(log);
+  log.dataset.task = t.id;
+  log.innerHTML = chatHeadHTML(t) + c.items.map((it, i) => itemHTML(t, c, it, i)).join('') + '<div id="chat-live"></div>' + (t.ask && t.ask.chat ? chatAskHTML(t) : '');
+  paintLive(t);
+  paintComposer(t);
+  if (stick) log.scrollTop = log.scrollHeight;
+}
+function paintLive(t) {
+  const el = $('chat-live'), log = $('chat-log');
+  if (!el) return;
+  const c = chatOf(t), stick = nearEnd(log), l = c.live;
+  let h = '';
+  if (l && l.k === 'text' && l.text) h = `<div class="tl"><div class="msg-ai md-prev">${md(l.text)}</div></div>`;
+  else if (l && l.k === 'tool') h = toolHTML(t, c, l);
+  const last = c.items[c.items.length - 1];
+  const toolRunning = last && last.k === 'tool' && !last.res;
+  if (c.busy && t.running && !h && !toolRunning && !t.ask) h = `<div class="tl tl-busy">${c.stopping ? 'Parando…' : 'Pensando…'}</div>`;
+  el.innerHTML = h;
+  if (stick) log.scrollTop = log.scrollHeight;
+}
+function itemHTML(t, c, it, i) {
+  if (it.k === 'user') return `<div class="m-user">${it.imgs && it.imgs.length ? `<div class="m-imgs">${it.imgs.map(u => `<img src="${u}" alt="Imagem anexada">`).join('')}</div>` : ''}<div>${esc(it.text || '')}</div>${it.uuid && t.cwd && !t.removed ? `<button class="m-rw" data-act="rw-pop" data-i="${i}" title="Voltar para antes desta mensagem" aria-label="Voltar para antes desta mensagem"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 9.5a6 6 0 1 1 1.6 4.6"/><path d="M4 5v4.5h4.5"/></svg></button>` : ''}</div>`;
+  if (it.k === 'text') return `<div class="tl"><div class="msg-ai md-prev">${it.html || (EDS ? (it.html = md(it.text)) : md(it.text))}</div></div>`;
+  if (it.k === 'tool') return toolHTML(t, c, it);
+  if (it.k === 'skills') return skillsHTML(t, c);
+  if (it.k === 'limit') return t.limitResume ? `<div class="lim">${icon('bell', 16)}<span><b>O limite do plano foi atingido</b><small>Continua sozinho ${esc(resetWhen(it.at).replace(/^volta /, ''))}, quando a sessão de 5 h liberar.</small></span><span class="grow"></span><button class="btn" data-act="lim-cancel">Não continuar</button><button class="btn primary" data-act="lim-now">Continuar agora</button></div>` : '<div class="chat-note">Limite do plano atingido</div>';
+  return `<div class="chat-note${it.err ? ' err' : ''}${it.stderr ? ' mono' : ''}">${esc(it.text)}</div>`;
+}
+function todoHTML(todos) {
+  return `<div class="todo">${(todos || []).map(x => `<div class="td ${esc(x.status || '')}"><span class="td-box">${x.status === 'completed' ? icon('check', 10) : x.status === 'in_progress' ? '<i class="spin"></i>' : ''}</span>${esc(x.status === 'in_progress' && x.activeForm || x.content || '')}</div>`).join('')}</div>`;
+}
+const pre = s => `<pre>${esc(clip(String(s || '')))}</pre>`;
+const ioBox = (id, full, rows) => {
+  rows = rows.filter(Boolean);
+  return rows.length ? `<div class="tl-box${full ? ' full' : ''}" data-act="tl-full" data-tid="${esc(id || '')}" title="Clique para ${full ? 'recolher' : 'ver tudo'}">${rows.map(([l, h, cls]) => `<div class="io"><span class="io-l">${l}</span><div class="io-c${cls ? ' ' + cls : ''}">${h}</div></div>`).join('')}</div>` : '';
+};
+function toolHTML(t, c, it) {
+  const inp = it.input || {}, r = it.res, n = it.name || '', id = it.id || '', full = !!(id && c.open.get(id));
+  const state = !r ? 'run' : r.err ? 'err' : 'ok';
+  const OUT = r && r.text ? ['OUT', pre(r.text), r.err ? 'err' : ''] : null;
+  const ERR = r && r.err && r.text ? ['ERRO', pre(r.text), 'err'] : null;
+  let name = n, arg = '', plain = false, meta = '', body = '';
+  if (n === 'Bash') { arg = esc(inp.description || firstLine(inp.command)); plain = !!inp.description; body = ioBox(id, full, [['IN', pre(inp.command)], OUT]); }
+  else if (n === 'Read') { arg = fileArg(t, inp.file_path); const nl = r && r.data && r.data.file && r.data.file.numLines; if (nl) meta = `${nl} linhas`; body = ioBox(id, full, [ERR]); }
+  else if (n === 'Edit' || n === 'MultiEdit' || n === 'Write') {
+    arg = fileArg(t, inp.file_path);
+    if (n === 'Write') {
+      const lines = String(inp.content || '').split('\n');
+      meta = `<span class="add">+${lines.length}</span>`;
+      body = `<div class="tl-box static">${diffRows(lines.slice(0, 120).map(l => ['add', l]))}${lines.length > 120 ? `<div class="tl-more">… mais ${lines.length - 120} linhas</div>` : ''}</div>`;
+    } else { const d = editDiff(inp, r); meta = d.meta; body = `<div class="tl-box static">${d.html}</div>`; }
+    body += ioBox(id, full, [ERR]);
+  }
+  else if (n === 'Grep' || n === 'Glob') { arg = esc(inp.pattern || '') + (inp.path ? ' · ' + esc(home(inp.path)) : ''); body = ioBox(id, full, [OUT]); }
+  else if (n === 'WebSearch') { arg = esc(inp.query || ''); plain = true; body = ioBox(id, full, [OUT]); }
+  else if (n === 'WebFetch') { arg = esc(inp.url || ''); body = ioBox(id, full, [inp.prompt ? ['IN', pre(inp.prompt)] : null, OUT]); }
+  else if (n === 'TodoWrite') { name = 'Tarefas'; body = todoHTML(inp.todos); return `<div class="tl st-ok"><div class="tl-sum"><b>${name}</b></div>${body}</div>`; }
+  else if (n === 'Task' || n === 'Agent') { name = 'Agent'; arg = esc((inp.subagent_type ? inp.subagent_type + ' · ' : '') + (inp.description || '')); plain = true; body = ioBox(id, full, [['IN', pre(inp.prompt)], OUT]); }
+  else if (n === 'SubagentHandback') { name = 'Agent respondeu'; body = `<div class="tl-md msg-ai md-prev">${md(String(inp.message || ''))}</div>`; }
+  else if (n === 'ExitPlanMode') { name = 'Plano'; body = `<div class="tl-md msg-ai md-prev">${md(String(inp.plan || ''))}</div>`; }
+  else if (n === 'AskUserQuestion') { name = 'Pergunta'; arg = esc(((inp.questions || [])[0] || {}).question || ''); plain = true; body = r && r.text ? `<div class="tl-md">${esc(r.text.replace(/^Your questions have been answered: /, '').replace(/\. You can now continue.*$/s, ''))}</div>` : ''; }
+  else if (n === 'Skill') { arg = '/' + esc(inp.skill || inp.command || '') + (inp.args ? ' ' + esc(inp.args) : ''); body = ioBox(id, full, [ERR]); }
+  else if (n === 'ToolSearch') { name = 'Ferramentas'; arg = esc(String(inp.query || '').replace(/^select:/, '').replace(/mcp__[^,]*?__/g, '').split(',').join(', ')); body = ioBox(id, full, [ERR]); }
+  else if (n.startsWith('mcp__')) {
+    const [, srv, tool] = n.split('__');
+    name = srv === 'claude-in-chrome' ? 'Chrome' : srv.replace(/^claude_ai_/, '').replace(/_/g, ' ');
+    arg = esc(tool + (inp.action ? ' · ' + inp.action : inp.url ? ' · ' + inp.url : ''));
+    body = ioBox(id, full, [Object.keys(inp).length ? ['IN', pre(JSON.stringify(inp, null, 1))] : null, OUT]);
+  }
+  else body = ioBox(id, full, [Object.keys(inp).length ? ['IN', pre(JSON.stringify(inp, null, 1))] : null, OUT]);
+  return `<div class="tl tool st-${state}"><div class="tl-sum"><b>${esc(name)}</b>${arg ? `<span class="tl-arg${plain ? ' plain' : ''}">${arg}</span>` : '<span class="grow"></span>'}${meta ? `<span class="tl-meta num">${meta}</span>` : ''}</div>${body}</div>`;
+}
+function fileArg(t, f) {
+  f = String(f || '');
+  const rel = t.cwd && f.startsWith(t.cwd + '/') ? f.slice(t.cwd.length + 1) : null;
+  return rel ? `<a class="flink" href="#" data-act="open-file" data-f="${esc(rel)}" title="Abrir no editor">${esc(rel)}</a>` : esc(home(f));
+}
+const diffRows = rows => `<div class="tl-diff">${rows.map(([k, l]) => `<div class="dl dl-${k}">${k === 'hd' ? '' : esc(l) || ' '}</div>`).join('')}</div>`;
+function editDiff(inp, r) {
+  const d = r && r.data, rows = [];
+  if (d && Array.isArray(d.structuredPatch) && d.structuredPatch.length) {
+    for (const h of d.structuredPatch) {
+      if (rows.length) rows.push(['hd', '']);
+      for (const l of h.lines || []) rows.push([l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : 'ctx', l.slice(1)]);
+    }
+  } else {
+    for (const e of inp.edits || [{ old_string: inp.old_string, new_string: inp.new_string }]) {
+      if (rows.length) rows.push(['hd', '']);
+      for (const l of String(e.old_string || '').split('\n')) rows.push(['del', l]);
+      for (const l of String(e.new_string || '').split('\n')) rows.push(['add', l]);
+    }
+  }
+  const add = rows.filter(x => x[0] === 'add').length, del = rows.filter(x => x[0] === 'del').length;
+  return { n: rows.length, meta: `<span class="add">+${add}</span> <span class="del">−${del}</span>`,
+    html: diffRows(rows.slice(0, 400)) + (rows.length > 400 ? `<div class="tl-more">… mais ${rows.length - 400} linhas</div>` : '') };
+}
+function modelName(id) {
+  if (!id) return '';
+  const m = ((ccMeta || {}).models || []).find(x => x.value === id || x.resolvedModel === id);
+  if (m) return m.value === 'default' ? (m.description || '').split(' · ')[0] || 'Padrão' : m.displayName;
+  const g = String(id).match(/^claude-([a-z]+)-(\d+)(?:-(\d))?/);
+  return g ? g[1][0].toUpperCase() + g[1].slice(1) + ' ' + g[2] + (g[3] ? '.' + g[3] : '') : id;
+}
+function chatHeadHTML(t) {
+  return versionsHTML(t) + chatHeadBase(t);
+}
+function chatHeadBase(t) {
+  const c = chatOf(t), i = c.info || {}, m = ccMeta || {};
+  if (c.items.length) {
+    const when = new Date(parseInt(String(t.id).slice(1), 36) || t.changedAt || Date.now());
+    return `<div class="cc-day">${esc(when.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }))}</div>`;
+  }
+  const ver = i.version || m.version, plan = m.account && m.account.subscriptionType;
+  const line = [modelName(i.model || t.model || 'default'), plan, ver && 'v' + ver].filter(Boolean).map(esc).join(' · ');
+  return `<div class="cc-empty"><div class="cc-mark">${agentMark('claude', 24)}Claude Code</div>${line ? `<p>${line}</p>` : ''}<p class="mono">${esc(home(t.cwd || ''))}</p></div>`;
+}
+const cmdDesc = x => { let d = String(x.description || ''); if (x.descriptionEnding) d = d.replace(x.descriptionEnding, ''); return d.trim(); };
+const cmdSrc = x => String(x.descriptionEnding || '').replace(/[()]/g, '').trim();
+/* Uma linha de comando ou skill: ícone, nome, descrição e de onde vem. */
+const cmdGroup = x => x.name.includes(':') ? x.name.split(':')[0] : x.local || x.builtin ? 'Claude Code' : /claude\.ai/.test(x.descriptionEnding || '') ? 'claude.ai' : 'Suas';
+const GROUP_LABEL = { 'Claude Code': 'Do Claude Code', Suas: 'Suas skills e comandos', 'claude.ai': 'Sincronizadas do claude.ai' };
+const groupLabel = g => GROUP_LABEL[g] || 'Plugin ' + g;
+const groupRank = g => g === 'Suas' ? 0 : g === 'claude.ai' ? 1 : g === 'Claude Code' ? 3 : 2;
+function hueOf(str) { let h = 0; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; }
+function cmdTile(x) {
+  const g = cmdGroup(x);
+  if (g === 'Claude Code') return `<span class="ac-tile cc">${agentMark('claude', 14, true)}</span>`;
+  if (x.name.includes(':')) return `<span class="ac-tile pl" style="background:hsl(${hueOf(g)} 55% 48%)">${esc(g[0].toUpperCase())}</span>`;
+  return '<span class="ac-tile"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8v2.4M8 11.8v2.4M1.8 8h2.4M11.8 8h2.4M3.6 3.6l1.7 1.7M10.7 10.7l1.7 1.7M3.6 12.4l1.7-1.7M10.7 5.3l1.7-1.7"/></svg></span>';
+}
+function cmdRow(x, attrs, sel, badge) {
+  const [pfx, nm] = x.name.includes(':') ? [x.name.split(':')[0] + ':', x.name.split(':').slice(1).join(':')] : ['', x.name];
+  return `<button class="ac-row" ${attrs} aria-selected="${!!sel}">${cmdTile(x)}<span class="ac-main"><span class="ac-name"><span class="sl">/</span>${pfx ? `<span class="pfx">${esc(pfx)}</span>` : ''}${esc(nm)}${x.argumentHint ? `<span class="hint">${esc(x.argumentHint.slice(0, 40))}</span>` : ''}</span><span class="ac-desc">${esc(cmdDesc(x)) || '&nbsp;'}</span></span>${badge ? `<span class="ac-badge">${esc(badge)}</span>` : '<span></span>'}</button>`;
+}
+function groupRows(list, rowFn) {
+  let out = '', last = null;
+  list.forEach((x, i) => { const g = cmdGroup(x); if (g !== last) { out += `<div class="ac-group">${esc(groupLabel(g))}</div>`; last = g; } out += rowFn(x, i); });
+  return out;
+}
+const byGroup = (a, b) => groupRank(cmdGroup(a)) - groupRank(cmdGroup(b)) || cmdGroup(a).localeCompare(cmdGroup(b)) || a.name.localeCompare(b.name);
+function skillsList(t, c) {
+  const names = new Set((c.info && c.info.skills) || []), all = ((ccMeta || {}).commands || []);
+  return (names.size ? all.filter(x => names.has(x.name)) : all.filter(x => !x.builtin)).slice().sort(byGroup);
+}
+function skillsHTML(t, c) {
+  const list = skillsList(t, c), q = (c.skq || '').toLowerCase();
+  const shown = q ? list.filter(x => (x.name + ' ' + cmdDesc(x)).toLowerCase().includes(q)) : list;
+  const head = `<div class="sk-head"><span class="ac-tile cc">${agentMark('claude', 18, true)}</span><span><b>Skills</b><small>${list.length ? `${list.length} disponíveis · clique para usar` : ccMeta ? 'Nenhuma skill encontrada' : 'Carregando…'}</small></span>${list.length > 8 ? `<input class="sk-q" placeholder="Filtrar" value="${esc(c.skq || '')}" aria-label="Filtrar skills">` : ''}</div>`;
+  const rows = shown.length ? groupRows(shown, x => cmdRow(x, `data-act="ac-insert" data-v="/${esc(x.name)} "`, false, '')) : `<div class="sk-empty">${list.length ? 'Nada com esse nome.' : ''}</div>`;
+  return `<div class="cc-skills">${head}<div class="sk-list">${rows}</div></div>`;
+}
+const above = el => r => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top - r.height - 6 }; };
+const FALLBACK_MODELS = [['default', 'Padrão'], ['opus', 'Opus'], ['sonnet', 'Sonnet'], ['haiku', 'Haiku'], ['fable', 'Fable']].map(([value, displayName]) => ({ value, displayName }));
+function modelPop(t, place) {
+  const list = ((ccMeta || {}).models || []).length ? ccMeta.models : FALLBACK_MODELS, now = t.model || 'default';
+  openPop('model', `<div class="menu-label">Modelo</div>${list.map(m => `<button class="menu-item perm-item" data-act="set-model" data-id="${t.id}" data-v="${esc(m.value)}" aria-checked="${m.value === now}"><span class="pm-check">${m.value === now ? icon('check', 14) : ''}</span><span class="pm-t"><b>${esc(m.displayName)}</b>${m.description ? `<small>${esc(m.description)}</small>` : ''}</span></button>`).join('')}`, 'menu perm-menu', place);
+}
+function setModel(t, v) {
+  t.model = v === 'default' ? null : v; save();
+  const c = chatOf(t);
+  if (t.running && viewOf(t) === 'chat') chatControl(t, { subtype: 'set_model', model: v }).then(r => { c.info = { ...(c.info || {}), model: r.model || v }; renderChat(t); }).catch(e => toast(String(e)));
+  else { c.info = { ...(c.info || {}), model: v }; }
+  renderChat(t);
+}
+const MODE_ICON = {
+  plan: '<svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="3" height="8" rx="1" fill="currentColor"/><rect x="7" y="2" width="3" height="8" rx="1" fill="currentColor"/></svg>',
+  acceptEdits: '<svg class="ic" width="13" height="12" viewBox="0 0 13 12" aria-hidden="true"><path d="M1 2.2v7.6L6.4 6zM6.6 2.2v7.6L12 6z" fill="currentColor"/></svg>',
+  auto: '<svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M7 1 2.5 7H6l-1 4L9.5 5H6z" fill="currentColor"/></svg>',
+  bypassPermissions: '<svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.2 11 10.5H1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 4.6v2.6M6 8.6v.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  manual: '<svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.7 4.7a1.4 1.4 0 1 1 1.9 1.3c-.4.2-.6.5-.6.9M6 8.6v.1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
+  '': '<svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="6" cy="6" r="1.6" fill="currentColor"/></svg>'
+};
+function paintBar(t) {
+  const c = chatOf(t), mode = t.perm || '', model = modelName((c.info && c.info.model) || t.model || 'default');
+  $('chat').dataset.mode = mode;
+  const f = ctxFile(t), off = f && c.ctxOff === f;
+  $('cp-bar').innerHTML = `<button class="cp-chip mode" data-act="perm-pop" title="${esc(PERMS[mode].desc)}">${MODE_ICON[mode] || ''}${esc(PERMS[mode].short)}</button><button class="cp-chip" id="cp-model" data-act="model-pop" title="Trocar o modelo (ou /model)">${agentMark('claude', 13, true)}${esc(model || 'Modelo')}</button>${f ? `<button class="cp-chip ctx${off ? ' off' : ''}" data-act="ctx-toggle" title="${off ? 'Não vai junto. Clique para mandar' : 'Vai junto como contexto. Clique para não mandar'}: ${esc(f)}">&lt;/&gt; ${esc(baseName(f))}</button>` : ''}`;
+  $('cp-side').innerHTML = `${ctxHTML(c)}<button class="cp-ib" data-act="hist-pop" title="Conversas anteriores" aria-label="Conversas anteriores"><svg class="ic" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 2"/></svg></button><button class="cp-ib" data-act="chat-new" title="Conversa nova" aria-label="Conversa nova"><svg class="ic" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15.5V6.5a2.5 2.5 0 0 1 2.5-2.5h7A2.5 2.5 0 0 1 16 6.5v5a2.5 2.5 0 0 1-2.5 2.5H7.5z"/><path d="M10 7v4M8 9h4"/></svg></button>`;
+}
+
+/* Autocompletar: / no começo da mensagem lista comandos e skills; @ lista arquivos do projeto. */
+const ac = { kind: null, items: [], sel: 0, from: 0, seq: 0 };
+const LOCAL_CMDS = [{ name: 'skills', description: 'Lista as skills que este Claude Code tem', local: true }];
+function cmdList() {
+  const all = [...LOCAL_CMDS, ...((ccMeta || {}).commands || [])], seen = new Set();
+  return all.filter(x => !x.name.startsWith('_') && !seen.has(x.name) && seen.add(x.name));
+}
+/* Sem conversa aberta, pede a lista ao Claude Code daquela pasta (as skills do projeto mudam de uma para outra). */
+let metaFor = null;
+function ensureMeta(t) {
+  if (!t || !t.cwd || (ccMeta && ccMeta.cwd === t.cwd && ccMeta.commands.length) || metaFor === t.cwd || (t.running && chatOf(t).meta)) return;
+  const cwd = metaFor = t.cwd;
+  T.core.invoke('chat_meta', { cwd }).then(m => {
+    if (!(chatOf(t).meta && ccMeta && ccMeta.cwd === cwd)) setMeta(m || {}, cwd);
+    if (ac.kind === '/' || /^\/[\w:.-]*$/.test($('chat-input').value)) updateAc();
+  }).catch(() => {}).finally(() => { if (metaFor === cwd) metaFor = null; });
+}
+function closeAc() { ac.kind = null; ac.items = []; paintAc(); }
+async function updateAc() {
+  const t = cur(), el = $('chat-input'), pos = el.selectionStart, before = el.value.slice(0, pos), seq = ++ac.seq;
+  let m;
+  if ((m = before.match(/^\/([\w:.-]*)$/))) {
+    const q = m[1].toLowerCase();
+    ensureMeta(t);
+    ac.kind = '/'; ac.from = 0;
+    ac.q = q;
+    const hit = x => x.name.toLowerCase().includes(q) || (q.length > 2 && cmdDesc(x).toLowerCase().includes(q));
+    const score = x => { const n = x.name.toLowerCase(), last = n.split(':').pop(); return n.startsWith(q) || last.startsWith(q) ? 2 : n.includes(q) ? 1 : 0; };
+    ac.items = q ? cmdList().filter(hit).sort((a, b) => score(b) - score(a) || a.name.length - b.name.length || a.name.localeCompare(b.name)).slice(0, 60)
+      : cmdList().sort(byGroup);
+  } else if (t && (m = before.match(/(^|\s)@([^\s@]*)$/))) {
+    const q = m[2].toLowerCase(), files = await projectFiles(t.project);
+    if (seq !== ac.seq) return;
+    ac.kind = '@'; ac.from = pos - m[2].length - 1;
+    ac.items = (q ? files.map(f => [fuzzy(q, f), f]).filter(x => x[0] >= 0).sort((a, b) => b[0] - a[0]).map(x => x[1]) : files).slice(0, 40);
+  } else ac.kind = null;
+  if (ac.kind !== '/') ac.q = '';
+  ac.sel = 0; paintAc();
+}
+function paintAc() {
+  const el = $('chat-ac');
+  if (!ac.kind || !ac.items.length) { el.hidden = true; el.innerHTML = ''; return; }
+  const scroll = !el.hidden && el.firstChild ? el.firstChild.scrollTop : 0;
+  el.hidden = false;
+  const row = (x, i) => cmdRow(x, `role="option" data-act="ac-pick" data-i="${i}"`, i === ac.sel, ac.q ? (x.name.includes(':') ? '' : groupLabel(cmdGroup(x)).replace(/^Do /, '')) : '');
+  const rows = ac.kind === '/'
+    ? (ac.q ? ac.items.map(row).join('') : groupRows(ac.items, row))
+    : ac.items.map((x, i) => `<button class="ac-row" role="option" data-act="ac-pick" data-i="${i}" aria-selected="${i === ac.sel}"><span class="ac-tile">${icon('file', 13)}</span><span class="ac-main"><span class="ac-name">${esc(baseName(x))}</span><span class="ac-desc">${esc(x)}</span></span><span></span></button>`).join('');
+  const n = ac.items.length;
+  el.innerHTML = `<div class="ac-list">${rows}</div><div class="ac-foot"><span>${ac.kind === '/' ? `${n} ${n === 1 ? 'comando' : 'comandos'}` : `${n} ${n === 1 ? 'arquivo' : 'arquivos'}`}</span><span class="grow"></span><span><kbd>↑</kbd><kbd>↓</kbd>navegar</span><span><kbd>↩</kbd>usar</span><span><kbd>esc</kbd>fechar</span></div>`;
+  el.firstChild.scrollTop = scroll;
+  const s = el.querySelector('[aria-selected="true"]'); if (s) s.scrollIntoView({ block: 'nearest' });
+}
+function pickAc(i) {
+  const x = ac.items[i], el = $('chat-input');
+  if (x == null) return;
+  const pos = el.selectionStart, ins = ac.kind === '/' ? '/' + x.name + ' ' : '@' + x + ' ';
+  el.value = el.value.slice(0, ac.from) + ins + el.value.slice(pos);
+  el.selectionStart = el.selectionEnd = ac.from + ins.length;
+  closeAc(); el.dispatchEvent(new Event('input')); el.focus();
+}
+$('chat-ac').addEventListener('mousedown', e => e.preventDefault());
+function growInput() { const el = $('chat-input'); el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 220) + 'px'; }
+function paintComposer(t) {
+  const c = chatOf(t), inp = $('chat-input'), b = $('chat-btn');
+  if (inp.dataset.task !== t.id) { inp.dataset.task = t.id; inp.value = c.draft || ''; growInput(); paintAttach(t); }
+  const can = !!(t.cwd && !t.removed), ag = agentName(t.agent);
+  const stop = t.running && c.busy && !inp.value.trim() && !(c.attach || []).length;
+  inp.disabled = !can;
+  inp.placeholder = !can ? 'Esta tarefa foi encerrada' : c.busy && t.running ? 'Mande o próximo pedido; ele entra na fila' : t.sessionId ? `Responda ao ${ag}` : `Peça algo ao ${ag}`;
+  b.disabled = !can || (!stop && !inp.value.trim() && !(c.attach || []).length);
+  b.innerHTML = stop ? '<span class="sq"></span>' : '<svg class="ic" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg>';
+  paintBar(t); paintDeliver(t); paintQueue(t);
+  b.setAttribute('aria-label', stop ? 'Parar (esc)' : 'Enviar (↩)');
+  b.title = stop ? 'Parar (esc)' : 'Enviar (↩)';
+}
+$('chat-input').addEventListener('input', e => { const t = cur(); if (!t) return; chatOf(t).draft = e.target.value; growInput(); paintComposer(t); updateAc(); });
+$('chat-input').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('chat-input')) closeAc(); }, 120));
+$('chat-input').addEventListener('keydown', e => {
+  const t = cur();
+  if (!t || e.isComposing) return;
+  if (e.key === 'Tab' && e.shiftKey) {
+    e.preventDefault(); closeAc();
+    const el = e.target; el.setRangeText('\n', el.selectionStart, el.selectionEnd, 'end');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+  if (ac.kind && ac.items.length) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); ac.sel = (ac.sel + (e.key === 'ArrowDown' ? 1 : -1) + ac.items.length) % ac.items.length; paintAc(); return; }
+    if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) {
+      const x = ac.items[ac.sel];
+      // Enter num comando já completo e sem argumentos envia direto, como no terminal.
+      if (e.key === 'Enter' && ac.kind === '/' && $('chat-input').value.trim() === '/' + x.name && !x.argumentHint) { closeAc(); e.preventDefault(); sendChat(t); return; }
+      e.preventDefault(); pickAc(ac.sel); return;
+    }
+    if (e.key === 'Escape') { e.preventDefault(); closeAc(); return; }
+  }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(t); }
+  else if (e.key === 'Escape' && !(t.ask && t.ask.real) && chatOf(t).busy) { e.preventDefault(); interruptChat(t); }
+});
+$('chat-log').addEventListener('toggle', e => { const d = e.target, t = cur(); if (t && d.dataset && d.dataset.tid) chatOf(t).open.set(d.dataset.tid, d.open); }, true);
+$('chat-log').addEventListener('click', e => {
+  const a = e.target.closest('.msg-ai a[href]'), t = cur();
+  if (!a || !t) return;
+  e.preventDefault();
+  const href = a.getAttribute('href') || '';
+  if (/^https?:\/\//i.test(href)) { t.url = href; ui.tab = 'browser'; ui.companion = true; save(); render(); }
+});
 
 /* Terminal comum da tarefa (⌃`), na pasta dela, embaixo do agente. Continua rodando quando fechado. */
 function toggleShell(t) {
@@ -1586,13 +2679,20 @@ function setPerm(t, m) {
   if (!isReal(t) || (t.perm || '') === m) return;
   t.perm = m; P(t.project).perm = m; save();
   renderTitleBar();
+  if (t.running && viewOf(t) === 'chat' && m) {
+    chatControl(t, { subtype: 'set_permission_mode', mode: m }).then(() => { if (cur() === t) paintBar(t); })
+      .catch(() => { t.restart = true; stopTask(t); });
+    if (cur() === t) paintBar(t);
+    return;
+  }
+  if (cur() === t && viewOf(t) === 'chat') paintBar(t);
   if (t.running) { t.restart = true; stopTask(t); toast(`Reabrindo o ${agentName(t.agent)} em “${PERMS[m].name}”, na mesma conversa.`); }
 }
 
-/* Pedidos de permissão do Claude Code respondidos aqui, com botões. O gancho fica esperando a resposta. */
+/* Pedidos de permissão do Claude Code respondidos aqui, com botões. Chegam pelo stream-json do chat. */
 const permRules = sugg => (sugg || []).filter(s => s.type === 'addRules' && s.behavior === 'allow')
   .flatMap(s => (s.rules || []).map(r => r.toolName + (r.ruleContent ? `(${r.ruleContent})` : '')));
-function askFor(t, d, req) {
+function askFor(t, d) {
   const name = d.tool_name || '', inp = d.tool_input || {}, ag = agentName(t.agent);
   let title, code = '', why = inp.description || '';
   if (name === 'Bash') { title = `${ag} quer rodar um comando`; code = inp.command || ''; }
@@ -1603,44 +2703,30 @@ function askFor(t, d, req) {
   else if (name.startsWith('mcp__')) { const [, srv, tool] = name.split('__'); title = `${ag} quer usar ${tool} (${srv})`; code = JSON.stringify(inp, null, 1).slice(0, 600); }
   else { title = `${ag} quer usar ${name}`; code = JSON.stringify(inp, null, 1).slice(0, 600); }
   const sugg = d.permission_suggestions || [];
-  return { type: 'permission', real: true, req, title, command: code, why, sugg, rules: permRules(sugg),
+  return { type: 'permission', real: true, title, command: code, why, sugg, rules: permRules(sugg),
     edits: sugg.some(s => s.type === 'setMode' && s.mode === 'acceptEdits') };
-}
-const hookReply = (req, decision) => T.core.invoke('hook_answer', { req,
-  body: decision ? JSON.stringify({ hookSpecificOutput: { hookEventName: 'PermissionRequest', decision } }) : '' });
-function onPermission(t, d, req) {
-  const p = P(t.project), rules = permRules(d.permission_suggestions);
-  if (rules.length && rules.every(r => (p.allow || []).includes(r))) {
-    hookReply(req, { behavior: 'allow' }).catch(() => {});
-    setState(t, 'working', toolStatus(d.tool_name, d.tool_input));
-    return;
-  }
-  t.ask = askFor(t, d, req);
-  setState(t, 'needs', 'Q' + t.ask.title.slice(agentName(t.agent).length + 2));
-  if (cur() === t) renderMain();
 }
 async function answerPermission(t, kind) {
   const a = t.ask;
   if (!a || !a.real) return;
   t.ask = null;
-  let decision = null;
-  if (kind === 'once') decision = { behavior: 'allow' };
-  else if (kind === 'always') {
-    decision = { behavior: 'allow', updatedPermissions: a.sugg };
-    if (a.rules.length) { const p = P(t.project); p.allow = [...new Set([...(p.allow || []), ...a.rules])]; }
-  } else if (kind === 'deny') decision = { behavior: 'deny', message: 'O usuário negou pelo Dayshift. Pergunte como ele quer seguir.' };
-  const ok = await hookReply(a.req, decision).catch(() => false);
-  if (!ok && kind !== 'terminal') toast('Esse pedido já tinha expirado. Responda no terminal.');
-  if (kind === 'terminal' || !ok) setState(t, 'needs', 'Responda no terminal');
-  else setState(t, 'working', kind === 'deny' ? 'Negado, esperando o agente' : 'Continuando');
-  save();
-  if (cur() === t) { renderMain(); const x = terms.get(t.id); if (x) x.term.focus(); }
+  if (a.chat) {
+    if (kind === 'always' && a.rules.length) { const p = P(t.project); p.allow = [...new Set([...(p.allow || []), ...a.rules])]; }
+    const no = a.type === 'plan' ? 'O usuário quer continuar planejando antes de executar.' : a.type === 'questions' ? 'O usuário preferiu não responder agora. Siga com o seu melhor julgamento ou pergunte de outro jeito.' : 'O usuário negou pelo Dayshift. Pergunte como ele quer seguir.';
+    const res = kind === 'deny' ? { behavior: 'deny', message: no }
+      : { behavior: 'allow', updatedInput: a.chat.input, ...(kind === 'always' && a.sugg.length ? { updatedPermissions: a.sugg } : {}) };
+    chatReply(t, a.chat.id, res).catch(e => toast(String(e)));
+    setState(t, 'working', kind === 'deny' ? 'Negado, esperando o agente' : 'Continuando');
+    save();
+    if (cur() === t) { renderMain(); $('chat-input').focus(); }
+    return;
+  }
 }
 function realAskHTML(t) {
   const a = t.ask, p = P(t.project);
   const second = a.rules.length ? `<button class="btn" data-act="answer" data-v="sempre" title="${esc(a.rules.join(', '))}">Sempre permitir no ${esc(p.name)}</button>`
     : a.edits ? '<button class="btn" data-act="answer" data-v="sempre">Permitir edições nesta sessão</button>' : '';
-  return `<div class="ask" role="alertdialog" aria-label="${esc(a.title)}"><div class="ask-h">${esc(a.title)}<span class="grow"></span><button class="ask-link" data-act="ask-term">Responder no terminal</button></div>
+  return `<div class="ask" role="alertdialog" aria-label="${esc(a.title)}"><div class="ask-h">${esc(a.title)}<span class="grow"></span>${a.chat ? '' : '<button class="ask-link" data-act="ask-term">Responder no terminal</button>'}</div>
     ${a.command ? `<code>${esc(a.command)}</code>` : ''}${a.why ? `<p>${esc(a.why)}</p>` : ''}
     <div class="ask-actions"><button class="btn" data-act="deny">Negar <kbd>esc</kbd></button>${second}<button class="btn primary" data-act="answer" data-v="uma vez" id="ask-ok">Permitir <kbd>↩</kbd></button></div></div>`;
 }
@@ -1656,22 +2742,30 @@ setInterval(() => {
   }
 }, 60000);
 
-async function createRealTask(text, project, agent, perm = '', inPlace = false) {
+async function createRealTask(text, project, agent, perm = '', inPlace = false, opts = {}) {
   const p = P(project);
   if (!p.path) { toast(`${p.name} ainda não tem pasta. Adicione o projeto pela pasta para criar tarefas nele.`); return; }
-  const id = 't' + Date.now().toString(36);
-  const slug = norm(text).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 4).join('-') || 'tarefa';
-  const t = { id, title: text, project, agent, perm, real: true, state: 'working', status: inPlace ? 'Abrindo na pasta do projeto' : 'Criando worktree e branch', changedAt: Date.now(), mem: 0, ports: [], url: null, files: [], lines: [], branch: '', cwd: '', running: false };
+  const n = Math.max(1, Math.min(3, opts.versions || 1)), group = n > 1 ? 'g' + Date.now().toString(36) : null;
+  if (n > 1) inPlace = false;
+  const base = norm(text).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 4).join('-') || 'tarefa';
   P(project).agent = agent; P(project).perm = perm; ui.lastAgent = agent;
-  tasks.push(t); ui.filter = null; ui.sel = id; save(); render();
-  try {
-    const place = await T.core.invoke('task_create', { root: p.path, slug, inPlace });
-    Object.assign(t, { cwd: place.cwd, repo: place.repo, branch: place.branch || '', base: place.base, baseRef: place.baseRef });
-  } catch (e) {
-    setState(t, 'done', inPlace ? 'Não abriu a pasta' : 'Não criou o worktree'); toast(String(e)); render(); return;
+  const made = [];
+  for (let v = 1; v <= n; v++) {
+    const id = 't' + Date.now().toString(36) + (n > 1 ? v : '');
+    const t = { id, title: n > 1 ? `${text} · v${v}` : text, project, agent, perm, real: true, state: 'working', status: inPlace ? 'Abrindo na pasta do projeto' : 'Criando worktree e branch', changedAt: Date.now(), mem: 0, ports: [], url: null, files: [], lines: [], ...(opts.model ? { model: opts.model } : {}), ...(group ? { group, ver: v } : {}) };
+    tasks.push(t); made.push(t);
   }
-  save();
-  await startTask(t, { prompt: text });
+  ui.filter = null; ui.sel = made[0].id; save(); render();
+  for (const t of made) {
+    try {
+      const place = await T.core.invoke('task_create', { root: p.path, slug: base + (n > 1 ? '-v' + t.ver : ''), inPlace });
+      Object.assign(t, { cwd: place.cwd, repo: place.repo, branch: place.branch || '', base: place.base, baseRef: place.baseRef });
+    } catch (e) {
+      setState(t, 'done', inPlace ? 'Não abriu a pasta' : 'Não criou o worktree'); toast(String(e)); render(); continue;
+    }
+    save();
+    startTask(t, { prompt: text });
+  }
 }
 async function removeWorktree(t) {
   if (t.running) { toast('Pare o agente antes de remover o worktree.'); return; }
@@ -1817,6 +2911,11 @@ async function installUpdate() {
 
 if (T) {
   T.event.listen('agent-hook', e => onHook(e.payload));
+  T.event.listen('chat', ({ payload: { id, line } }) => {
+    const t = tasks.find(x => x.id === id);
+    let o; try { o = JSON.parse(line); } catch (e) { return; }
+    if (t) ingest(t, o, false);
+  });
   T.event.listen('pty-exit', ({ payload: { id, code } }) => {
     if (id.endsWith('~sh')) {
       shells.delete(id);
@@ -1827,6 +2926,8 @@ if (T) {
     }
     const t = tasks.find(x => x.id === id); if (!t) return;
     t.running = false; t.ask = null;
+    const ch = chats.get(id);
+    if (ch) { ch.busy = false; ch.live = null; ch.stopping = false; if (code && !t.pausing && !t.restart) ch.items.push({ k: 'note', err: true, text: `O agente saiu com erro (${code}).` }); }
     if (t.restart) { t.restart = false; resumeTask(t); return; }
     const x = terms.get(id);
     if (t.pausing) {
@@ -1853,7 +2954,7 @@ if (T) {
 /* Primeira abertura, Ajustes (⌘,), menus, Dock e barra de menus, arrastar e colar. */
 const sheet = $('sheet');
 const ob = { step: 1, found: null, pick: new Set(), from: 'start' };
-const INSTALL = { claude: 'curl -fsSL https://claude.ai/install.sh | bash', codex: 'npm i -g @openai/codex', gemini: 'npm i -g @google/gemini-cli', opencode: 'npm i -g opencode-ai' };
+const INSTALL = { claude: 'curl -fsSL https://claude.ai/install.sh | bash' };
 let appVersion = '';
 if (T && T.app) T.app.getVersion().then(v => { appVersion = v; }).catch(() => {});
 
@@ -1921,11 +3022,11 @@ function renderPrefs() {
       <div class="pf-row"><span>Texto do terminal</span><div class="seg">${[[11.5, 'Pequeno'], [12.5, 'Médio'], [14, 'Grande']].map(([v, l]) => `<button data-act="pf-font" data-v="${v}" aria-pressed="${s.font === v}">${l}</button>`).join('')}</div></div>
     </div>
     <div class="pf-sec">Agentes</div><div class="pf-group">
-      <div class="pf-row"><span>Agente de projetos novos<small>Cada projeto lembra o último agente usado nele.</small></span><select id="pf-agent">${ags.map(a => opt(a, agentName(a), ui.lastAgent || firstInstalled())).join('') || '<option>Nenhum instalado</option>'}</select></div>
       <div class="pf-row"><span>Modo de tarefas novas<small>Cada projeto lembra o último modo usado nele.</small></span><select id="pf-perm">${PERM_ORDER.map(m => opt(m, PERMS[m].name, s.perm || '')).join('')}</select></div>
       <div class="pf-row"><span>Pausar agentes parados<small>Libera a memória de quem está em Pronto. A conversa volta igual quando você retomar.</small></span><select id="pf-pause">${[[0, 'Nunca'], [15, 'Após 15 min'], [30, 'Após 30 min'], [60, 'Após 1 hora'], [120, 'Após 2 horas']].map(([v, l]) => opt(v, l, s.pauseAfter)).join('')}</select></div>
       <div class="pf-row"><span>Avisar quando precisar de você<small>Notificação do macOS quando você estiver em outra tarefa ou em outro app.</small></span><input type="checkbox" class="switch" id="pf-notify" aria-label="Avisar quando precisar de você"${s.notify ? ' checked' : ''}></div>
     </div>
+    <div class="pf-sec">Receitas</div><div class="pf-group" id="pf-recipes">${recipesPrefsHTML()}</div>
     <div class="pf-sec">Arquivos e projetos</div><div class="pf-group">
       <div class="pf-row"><span>Abrir fora do Dayshift em</span><select id="pf-ext">${extEditors.map(e => opt(e.id, e.name, ext && ext.id)).join('') || '<option>Nenhum editor encontrado</option>'}</select></div>
       <div class="pf-row"><span>Procurar repositórios nas suas pastas<small>~/dev, ~/Developer, ~/Projects e parecidas.</small></span><button class="btn" data-act="pf-scan">Procurar…</button></div>
@@ -1965,7 +3066,7 @@ function command(id) {
     case 'palette': pal.open && palState.mode === 'cmd' ? pal.close() : openPalette('cmd'); break;
     case 'next': next(); break;
     case 'toggle-sidebar': ui.sidebar = !ui.sidebar; render(); break;
-    case 'toggle-companion': ui.companion = !ui.companion; render(); break;
+    case 'toggle-companion': ui.companion = !ui.companion; save(); render(); break;
     case 'tab-browser': case 'tab-diff': case 'tab-editor': ui.tab = id.slice(4); ui.companion = true; render(); break;
     case 'shell': toggleShell(t); break;
     case 'resume': if (isReal(t)) resumeTask(t); break;
@@ -1983,6 +3084,7 @@ function dropTarget(x, y) {
   if (!el || !isReal(t)) return null;
   if (el.closest('.companion') && ui.companion && ui.tab === 'editor' && t.cwd) return { kind: 'editor', el: $('c-body') };
   if (el.closest('#shell-pane') && shells.has(shId(t))) return { kind: 'shell', el: $('shell-host') };
+  if (el.closest('#chat') && viewOf(t) === 'chat' && t.cwd && !t.removed) return { kind: 'chat', el: $('chat') };
   if (el.closest('.term') && t.running) return { kind: 'agent', el: $('xterm-host') };
   return null;
 }
@@ -1991,7 +3093,7 @@ function showDrop(tg) {
   if (dropEl && (!tg || dropEl.parentNode !== tg.el)) { dropEl.remove(); dropEl = null; }
   if (!tg) return;
   if (!dropEl) { dropEl = document.createElement('div'); dropEl.className = 'drop-hint'; tg.el.appendChild(dropEl); }
-  dropEl.textContent = tg.kind === 'editor' ? 'Soltar para abrir no editor' : tg.kind === 'shell' ? 'Soltar para colar o caminho' : `Soltar para enviar ao ${agentName(cur().agent)}`;
+  dropEl.textContent = tg.kind === 'editor' ? 'Soltar para abrir no editor' : tg.kind === 'shell' ? 'Soltar para colar o caminho' : tg.kind === 'chat' ? 'Soltar para anexar à mensagem' : `Soltar para enviar ao ${agentName(cur().agent)}`;
 }
 function onDragDrop(p) {
   if (p.type === 'leave') return showDrop(null);
@@ -2004,20 +3106,39 @@ function onDragDrop(p) {
     for (const f of p.paths) f.startsWith(t.cwd + '/') ? openFile(f.slice(t.cwd.length + 1)) : toast(baseName(f) + ' fica fora desta tarefa.');
     return;
   }
+  if (tg.kind === 'chat') {
+    const isImg = f => /\.(png|jpe?g|gif|webp)$/i.test(f), other = p.paths.filter(f => !isImg(f));
+    for (const f of p.paths.filter(isImg)) T.core.invoke('chat_image', { path: f }).then(im => addImage(t, im)).catch(e => toast(baseName(f) + ': ' + e));
+    if (other.length) insertInChat(other.map(shEscape).join(' ') + ' ');
+    return;
+  }
   const id = tg.kind === 'shell' ? shId(t) : t.id;
   T.core.invoke('pty_write', { id, data: p.paths.map(shEscape).join(' ') + ' ' }).catch(e => toast(String(e)));
   const x = terms.get(id); if (x) x.term.focus();
 }
+function insertInChat(text) {
+  const el = $('chat-input'), a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a;
+  el.value = el.value.slice(0, a) + text + el.value.slice(b);
+  el.selectionStart = el.selectionEnd = a + text.length;
+  el.dispatchEvent(new Event('input')); el.focus();
+}
 /* ⌘V com uma imagem (print de tela, por exemplo): vira arquivo e o caminho vai para o agente. */
 document.addEventListener('paste', async e => {
-  if (!T || !e.target.closest || !e.target.closest('.xterm')) return;
+  if (!T || !e.target.closest || !e.target.closest('.xterm, #chat-input')) return;
   const file = [...((e.clipboardData && e.clipboardData.files) || [])].find(f => f.type.startsWith('image/'));
   if (!file) return;
   e.preventDefault(); e.stopPropagation();
   const t = cur(), id = e.target.closest('#shell-pane') ? shId(t) : t.id;
+  if (e.target.id === 'chat-input') {
+    const r = new FileReader();
+    r.onload = () => addImage(t, { mediaType: file.type, data: String(r.result).split(',')[1] || '' });
+    r.readAsDataURL(file);
+    return;
+  }
   try {
     const path = await T.core.invoke('save_paste', new Uint8Array(await file.arrayBuffer()), { headers: { 'x-ext': file.type.split('/')[1] || 'png' } });
-    await T.core.invoke('pty_write', { id, data: shEscape(path) + ' ' });
+    if (e.target.id === 'chat-input') insertInChat(shEscape(path) + ' ');
+    else await T.core.invoke('pty_write', { id, data: shEscape(path) + ' ' });
   } catch (err) { toast('Não deu para colar a imagem: ' + err); }
 }, true);
 
@@ -2031,6 +3152,14 @@ $('sh-split').addEventListener('pointerdown', e => {
   split.addEventListener('pointerup', up, { once: true });
 });
 
+document.addEventListener('input', e => {
+  const row = e.target.closest && e.target.closest('.rc-row'); if (!row) return;
+  const r = recipes()[+row.dataset.i]; if (!r) return;
+  if (e.target.classList.contains('rc-name')) r.name = e.target.value;
+  else if (e.target.classList.contains('rc-text')) r.text = e.target.value;
+  else if (e.target.classList.contains('rc-perm')) r.perm = e.target.value;
+  save();
+});
 document.addEventListener('change', e => {
   const s = settings(), id = e.target.id;
   if (e.target.dataset.path) { e.target.checked ? ob.pick.add(e.target.dataset.path) : ob.pick.delete(e.target.dataset.path); renderOnbFoot(); }
@@ -2048,16 +3177,6 @@ sheet.addEventListener('close', () => { if (sheet.dataset.kind === 'onb' && ob.f
 if (T) {
   T.event.listen('menu', e => command(String(e.payload)));
   T.event.listen('open-url', () => takeOpenUrls());
-  T.event.listen('pty-osc', ({ payload: { id, text } }) => {
-    const t = tasks.find(x => x.id === id);
-    if (t && /approv|permiss|aprov/i.test(text)) setState(t, 'needs', 'Quer sua aprovação');
-  });
-  T.event.listen('hook-expired', ({ payload: { req } }) => {
-    const t = tasks.find(x => x.ask && x.ask.req === req);
-    if (!t) return;
-    t.ask = null; setState(t, 'needs', 'Responda no terminal');
-    if (cur() === t) renderMain();
-  });
   if (T.webview) T.webview.getCurrentWebview().onDragDropEvent(e => onDragDrop(e.payload)).catch(() => {});
 }
 
@@ -2105,6 +3224,7 @@ function renderCompanion() {
   if (ui.tab === 'editor') mountEditor();
   placeCursor(t);
   syncBrowser();
+  if (viewOf(t) === 'chat') paintBar(t);
 }
 
 function placeCursor(t) {
@@ -2166,8 +3286,8 @@ function newTask({ id, title, project, agent, branch }) {
   return { id, title, project, agent, branch, created: true, state: 'working', status: 'Criando worktree e branch', when: '', mem: 180, ports: [], url: null, files: [],
     lines: [['user', title], ['run', `Iniciando ${agentName(agent)} num worktree novo`, 'esc para interromper']] };
 }
-function createTask(text, project, agent, perm, inPlace = false) {
-  if (T) return createRealTask(text, project, agent, perm, inPlace);
+function createTask(text, project, agent, perm, inPlace = false, opts = {}) {
+  if (T) return createRealTask(text, project, agent, perm, inPlace, opts);
   const id = 'n' + Date.now().toString(36);
   const slug = norm(text).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 3).join('-') || 'nova';
   P(project).agent = agent; ui.lastAgent = agent;
@@ -2219,6 +3339,7 @@ function taskMenu(id, place) {
   openPop('task:' + id, `<button class="menu-item" data-act="rename" data-id="${id}">${icon('pencil', 15)}Renomear</button>
     <button class="menu-item" data-act="pin" data-id="${id}">${icon('pin', 15)}${t.pinned ? 'Desafixar' : 'Fixar no topo'}</button>
     ${t.archived ? `<button class="menu-item" data-act="unarchive" data-id="${id}">${icon('archive', 15)}Restaurar</button>`
+      : t.real && t.state !== 'done' ? `<button class="menu-item" data-act="end" data-id="${id}">${icon('close', 15)}Encerrar tarefa</button>`
       : `<button class="menu-item" data-act="archive" data-id="${id}" ${t.state === 'done' ? '' : 'disabled title="Só tarefas prontas podem ser arquivadas"'}>${icon('archive', 15)}Arquivar</button>`}
     ${t.real && hasPerms(t.agent) ? `<button class="menu-item" data-act="perm-pop" data-id="${id}">${icon('chip', 15)}Modo: ${PERMS[t.perm || ''].name}…</button>` : ''}
     ${t.real ? `<div class="menu-sep"></div>${t.running ? `<button class="menu-item" data-act="stop" data-id="${id}">${icon('close', 15)}Parar agente</button>` : t.cwd && !t.removed ? `<button class="menu-item" data-act="resume" data-id="${id}">${icon('reload', 15)}Retomar agente</button>` : ''}
@@ -2247,7 +3368,7 @@ function projPop(id, focusName) {
       <button data-act="pe-mode" data-v="mono" aria-pressed="${p.mode === 'mono'}">Letra</button>
       <button data-act="pe-mode" data-v="custom" aria-pressed="${p.mode === 'custom'}">Imagem…</button></div>
     <p class="pe-note">${noteFor(p)}</p><input type="file" id="pe-file" accept="image/*" hidden>
-    ${AGENT_ORDER.some(isInstalled) ? `<h3>Agente</h3><div class="seg full" role="group" aria-label="Agente do projeto">${AGENT_ORDER.filter(isInstalled).map(a => `<button class="ag" data-act="pe-agent" data-v="${a}" aria-pressed="${agentFor(id) === a}">${agentMark(a, 13)}${esc(agentName(a))}</button>`).join('')}</div>
+    ${AGENT_ORDER.filter(isInstalled).length > 1 ? `<h3>Agente</h3><div class="seg full" role="group" aria-label="Agente do projeto">${AGENT_ORDER.filter(isInstalled).map(a => `<button class="ag" data-act="pe-agent" data-v="${a}" aria-pressed="${agentFor(id) === a}">${agentMark(a, 13)}${esc(agentName(a))}</button>`).join('')}</div>
     <p class="pe-note">Tarefas novas deste projeto começam com ele. Muda sozinho quando você escolhe outro ao criar uma tarefa.</p>
     <h3>Modo de permissão</h3><select class="pe-sel" id="pe-perm" aria-label="Modo de permissão do projeto">${PERM_ORDER.map(m => `<option value="${m}"${m === permFor(id) ? ' selected' : ''}>${PERMS[m].name}</option>`).join('')}</select>
     <p class="pe-note">${esc(PERMS[permFor(id)].desc)}</p>` : ''}
@@ -2342,7 +3463,7 @@ const pal = $('pal'), palq = $('palq');
 const palState = { mode: 'cmd', idx: 0, items: [], project: 'mesa', agent: null };
 function openPalette(mode) {
   closePop();
-  palState.mode = mode; palState.idx = 0; palState.projOpen = false; palState.project = ui.filter || curPid(); palState.agent = agentFor(palState.project); palState.perm = permFor(palState.project); palState.inPlace = false;
+  palState.mode = mode; palState.idx = 0; palState.projOpen = false; palState.versions = 1; palState.model = ''; palState.project = ui.filter || curPid(); palState.agent = agentFor(palState.project); palState.perm = permFor(palState.project); palState.inPlace = false;
   palq.value = mode === 'grep' ? grepState.q : '';
   if (!pal.open) pal.showModal();
   if (mode === 'grep') { runGrep(); palq.select(); } else renderPalette();
@@ -2374,16 +3495,19 @@ function renderPalette() {
     const cp = P(palState.project);
     $('pal-new').innerHTML = `<div class="pal-row"><span>Projeto</span><button class="pal-pick" data-act="pal-proj-open" aria-haspopup="listbox" aria-expanded="${!!palState.projOpen}">${projIcon(cp, 16)}<span>${esc(cp.name)}</span>${icon('fwd', 12)}</button></div>
       ${palState.projOpen ? `<div class="pal-pp"><input id="pal-pq" type="text" placeholder="Buscar projeto" autocomplete="off" spellcheck="false" aria-label="Buscar projeto"><div class="pal-pp-list" id="pal-pp-list" role="listbox" aria-label="Projeto">${palProjRows('')}</div></div>` : ''}
-      ${agents.length ? `<div class="pal-row"><span>Agente</span><div class="seg" role="group" aria-label="Agente">${agents.map(id => `<button class="ag" data-act="pal-agent" data-id="${id}" aria-pressed="${id === ag}">${agentMark(id, 13)}${esc(agentName(id))}</button>`).join('')}</div></div>
+      ${agents.length > 1 ? `<div class="pal-row"><span>Agente</span><div class="seg" role="group" aria-label="Agente">${agents.map(id => `<button class="ag" data-act="pal-agent" data-id="${id}" aria-pressed="${id === ag}">${agentMark(id, 13)}${esc(agentName(id))}</button>`).join('')}</div></div>
       ${hasPerms(ag) ? `<div class="pal-row"><span>Modo</span><div class="seg" role="group" aria-label="Modo de permissão">${PERM_ORDER.map(m => `<button data-act="pal-perm" data-v="${m}" aria-pressed="${m === palState.perm}" title="${esc(PERMS[m].desc)}">${PERMS[m].short}</button>`).join('')}</div></div>` : ''}
+      ${T ? `<div class="pal-row"><span>Versões</span><div class="seg" role="group" aria-label="Quantas versões">${[1, 2, 3].map(n => `<button data-act="pal-vers" data-v="${n}" aria-pressed="${(palState.versions || 1) === n}" title="${n === 1 ? 'Um agente' : n + ' agentes com o mesmo pedido, cada um no seu worktree, para comparar'}">${n}</button>`).join('')}</div></div>` : ''}
+      <div class="pal-recipes"><span>Receitas</span>${recipes().map((r, i) => `<button class="rc-chip" data-act="rc-use" data-i="${i}" title="${esc(r.text)}">${esc(r.name)}</button>`).join('')}<button class="rc-chip save" data-act="rc-save" title="Salva o pedido e o modo atuais como receita">+ Salvar como receita</button></div>
       ${T ? `<div class="pal-row"><span>Onde</span><div class="seg" role="group" aria-label="Onde a tarefa roda"><button data-act="pal-place" data-v="" aria-pressed="${!palState.inPlace}" title="Uma cópia do projeto num branch só desta tarefa">Branch nova</button><button data-act="pal-place" data-v="1" aria-pressed="${!!palState.inPlace}" title="Direto na pasta do projeto, sem branch">Na pasta</button></div></div>` : ''}
       <p class="pal-hint">${hasPerms(ag) ? esc(PERMS[palState.perm].desc) + ' ' : ''}Enter inicia <code>${esc(AGENTS[ag].cmd)}</code> ${palState.inPlace ? 'direto na pasta' : 'num worktree novo'} do ${esc(pn)}.${agents.length > 1 ? ' ⌥Tab troca o agente.' : ''}</p>`
-      : `<p class="pal-warn">Nenhum agente encontrado nesta máquina. Instale o Claude Code (<code>npm i -g @anthropic-ai/claude-code</code>) ou o Codex (<code>brew install codex</code>) e abra esta janela de novo.</p>`}`;
+      : `<p class="pal-warn">Nenhum agente encontrado nesta máquina. Instale o Claude Code (<code>curl -fsSL https://claude.ai/install.sh | bash</code>) e abra esta janela de novo.</p>`}`;
     return;
   }
   const q = norm(palq.value.trim()), t = cur();
   const actions = [
     { label: 'Nova tarefa', hint: '⌘N', run: () => openPalette('new'), keep: true },
+    ...recipes().map(r => ({ label: 'Receita: ' + r.name, run: () => useRecipe(r), keep: true })),
     { label: 'Abrir arquivo do projeto', hint: '⌘P', run: () => openPalette('file'), keep: true },
     { label: 'Buscar em todos os arquivos', hint: '⇧⌘F', run: () => openPalette('grep'), keep: true },
     ...(t && activeFile(t) ? extEditors.map(x => ({ label: `Abrir ${baseName(activeFile(t).path)} no ${shortEd(x.name)}`, hint: x.id === (extEditor() || {}).id ? '⌥⌘O' : '', run: () => openExternal(x.id) })) : []),
@@ -2393,7 +3517,7 @@ function renderPalette() {
       { label: t.pinned ? 'Desafixar tarefa atual' : 'Fixar tarefa atual no topo', run: () => { t.pinned = !t.pinned; save(); vt(render); } }] : []),
     ...(isReal(t) ? [t.running ? { label: 'Parar o agente desta tarefa', run: () => stopTask(t) } : { label: 'Retomar o agente desta tarefa', run: () => resumeTask(t) }] : []),
     { label: ui.group === 'state' ? 'Agrupar tarefas por projeto' : 'Agrupar tarefas por estado', run: () => { ui.group = ui.group === 'state' ? 'project' : 'state'; save(); vt(render); } },
-    { label: 'Mostrar ou ocultar o painel de apoio', run: () => { ui.companion = !ui.companion; render(); } },
+    { label: 'Mostrar ou ocultar o painel de apoio', run: () => { ui.companion = !ui.companion; save(); render(); } },
     { label: 'Alternar aparência clara e escura', run: () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark') },
     ...(T ? [] : [{ label: 'Restaurar dados de exemplo', run: () => { try { localStorage.removeItem(STORE); } catch (e) {} location.reload(); } }])
   ].filter(a => norm(a.label).includes(q));
@@ -2453,7 +3577,7 @@ pal.addEventListener('keydown', e => {
 palq.addEventListener('input', () => { palState.idx = 0; palState.mode === 'grep' ? runGrep() : renderPalette(); });
 palq.addEventListener('keydown', e => {
   if (palState.mode === 'new') {
-    if (e.key === 'Enter' && palq.value.trim() && palState.agent) { const v = palq.value.trim(); pal.close(); createTask(v, palState.project, palState.agent, palState.perm, palState.inPlace); }
+    if (e.key === 'Enter' && palq.value.trim() && palState.agent) { const v = palq.value.trim(); pal.close(); createTask(v, palState.project, palState.agent, palState.perm, palState.inPlace, { versions: palState.versions || 1, model: palState.model || '' }); }
     else if (e.key === 'Tab' && e.altKey) {
       e.preventDefault();
       const list = AGENT_ORDER.filter(isInstalled); if (list.length < 2) return;
@@ -2501,7 +3625,7 @@ document.addEventListener('click', e => {
     case 'proj-switch': ui.popKey === 'projs' ? closePop() : projSwitchPop(); break;
     case 'collapse': ui.collapsed[d.k] = !ui.collapsed[d.k]; save(); renderSidebar(); break;
     case 'toggle-sidebar': ui.sidebar = !ui.sidebar; render(); break;
-    case 'toggle-companion': ui.companion = !ui.companion; render(); break;
+    case 'toggle-companion': ui.companion = !ui.companion; save(); render(); break;
     case 'tab': ui.tab = d.t; renderCompanion(); break;
     case 'file': ui.file = +d.i; renderCompanion(); break;
     case 'open-file': openFile(d.f); break;
@@ -2519,6 +3643,45 @@ document.addEventListener('click', e => {
     case 'onb-done': finishOnboarding(); break;
     case 'onb-folder': finishOnboarding(); addProject(); break;
     case 'sheet-close': sheet.close(); break;
+    case 'model-pop': if (t) ui.popKey === 'model' ? closePop() : modelPop(t, above(el)); break;
+    case 'set-model': closePop(); setModel(task || t, d.v); break;
+    case 'plan-ok': if (t) answerPlan(t, d.v); break;
+    case 'plan-no': if (t) answerPlan(t, null); break;
+    case 'q-pick': if (t) pickOption(t, +d.q, +d.o); break;
+    case 'q-send': if (t) answerQuestions(t); break;
+    case 'hist-pop': if (t) ui.popKey === 'hist' ? closePop() : histPop(t, el); break;
+    case 'hist-open': if (t) switchSession(t, d.v); break;
+    case 'chat-new': if (t) switchSession(t, null); break;
+    case 'ctx-toggle': if (t) { const c = chatOf(t), f = ctxFile(t); c.ctxOff = c.ctxOff === f ? null : f; paintBar(t); } break;
+    case 'att-rm': if (t) { const c = chatOf(t); c.attach.splice(+d.i, 1); paintAttach(t); paintComposer(t); } break;
+    case 'use-pop': ui.popKey === 'use' ? closePop() : (refreshUsage(), usePop(el)); break;
+    case 'use-refresh': refreshUsage(true).then(() => { if (ui.popKey === 'use') usePop($('side-use')); }); break;
+    case 'rw-pop': if (t) rewindPop(t, +d.i, el); break;
+    case 'rw-go': if (t) rewindTo(t, +d.i, d.v === 'files'); break;
+    case 'cq-rm': if (t) { chatOf(t).queue.splice(+d.i, 1); paintQueue(t); } break;
+    case 'cq-edit': if (t) { const c = chatOf(t), m = c.queue.splice(+d.i, 1)[0], inp = $('chat-input'); if (m) { inp.value = c.draft = m.text || ''; c.attach = m.images || []; paintAttach(t); growInput(); } paintQueue(t); paintComposer(t); inp.focus(); } break;
+    case 'lim-now': if (t) continueTask(t); break;
+    case 'lim-cancel': if (t) { t.limitResume = null; save(); setState(t, 'done', 'Sua vez'); renderChat(t); } break;
+    case 'pr-ask': if (t) askPR(t); break;
+    case 'pr-auto': if (t) { t.autoMerge = !!d.v; save(); paintDeliver(t); if (t.autoMerge) pollPR(t); } break;
+    case 'pr-merge': if (t) mergePR(t); break;
+    case 'pr-fix': if (t) deliverMsg(t, { text: 'As verificações do PR falharam. Veja com `gh pr checks` e os logs com `gh run view --log-failed`, corrija e envie de novo para o mesmo PR.' }); break;
+    case 'dl-diff': ui.companion = true; ui.tab = 'diff'; save(); render(); break;
+    case 'qa-allow': { const x = tasks.find(y => y.id === d.id); if (x) answerPermission(x, 'once'); break; }
+    case 'qa-deny': { const x = tasks.find(y => y.id === d.id); if (x) answerPermission(x, 'deny'); break; }
+    case 'qa-plan': { const x = tasks.find(y => y.id === d.id); if (x) answerPlan(x, 'acceptEdits'); break; }
+    case 'ver-compare': if (t) compareVersions(t); break;
+    case 'ver-open': if (sheet.open) sheet.close(); select(d.id); break;
+    case 'ver-keep': keepVersion(d.id); break;
+    case 'rc-use': { const r = recipes()[+d.i]; if (r) { palq.value = r.text; palState.perm = r.perm || palState.perm; palState.model = r.model || ''; renderPalette(); palq.focus(); palq.setSelectionRange(palq.value.length, palq.value.length); } break; }
+    case 'rc-save': saveRecipe(); break;
+    case 'pal-vers': palState.versions = +d.v; renderPalette(); palq.focus(); break;
+    case 'rc-del': recipes().splice(+d.i, 1); save(); $('pf-recipes').innerHTML = recipesPrefsHTML(); break;
+    case 'rc-add': recipes().push({ id: 'r' + Date.now().toString(36), name: 'Nova receita', text: '', perm: '' }); save(); $('pf-recipes').innerHTML = recipesPrefsHTML(); break;
+    case 'tl-full': if (t && d.tid && !getSelection().toString()) { const c = chatOf(t); c.open.set(d.tid, !c.open.get(d.tid)); el.classList.toggle('full'); el.title = el.classList.contains('full') ? 'Clique para recolher' : 'Clique para ver tudo'; } break;
+    case 'ac-pick': pickAc(+d.i); break;
+    case 'ac-insert': insertInChat(d.v); break;
+    case 'chat-btn': if (t) { const c = chatOf(t); c.busy && t.running && !$('chat-input').value.trim() ? interruptChat(t) : sendChat(t); } break;
     case 'pf-font': settings().font = +d.v; for (const x of terms.values()) x.term.options.fontSize = +d.v; fitAll(); save(); renderPrefs(); break;
     case 'pf-scan': openOnboarding(2, 'prefs'); break;
     case 'pf-update': checkUpdate(true); break;
@@ -2537,7 +3700,7 @@ document.addEventListener('click', e => {
       t.url = 'localhost:' + d.p + (t.page === 'cmv' && d.p === '3000' ? '/cmv?mes=2026-11' : ''); ui.tab = 'browser'; ui.companion = true; render(); break;
     case 'merge': mergeTask(task || t); break;
     case 'pr': if (isReal(t)) openPR(t); else { t.pr = 'PR #231 aberto · verificações em andamento'; renderCompanion(); } break;
-    case 'pr-open': t.url = t.prUrl; ui.tab = 'browser'; renderCompanion(); break;
+    case 'pr-open': t.url = t.prUrl; ui.tab = 'browser'; ui.companion = true; save(); render(); break;
     case 'answer': answer(d.v); break;
     case 'deny': deny(); break;
     case 'next': next(); break;
@@ -2548,7 +3711,7 @@ document.addEventListener('click', e => {
     case 'pal-proj': palState.projOpen = false; palState.project = d.id; palState.agent = agentFor(d.id); palState.perm = permFor(d.id); renderPalette(); palq.focus(); break;
     case 'pal-perm': palState.perm = d.v; renderPalette(); palq.focus(); break;
     case 'pal-place': palState.inPlace = !!d.v; renderPalette(); palq.focus(); break;
-    case 'perm-pop': permPop(task || t, d.id ? () => ({ x: innerWidth / 2 - 150, y: 120 }) : below(el)); break;
+    case 'perm-pop': permPop(task || t, d.id ? () => ({ x: innerWidth / 2 - 150, y: 120 }) : el.closest('.composer') ? above(el) : below(el)); break;
     case 'set-perm': closePop(); setPerm(task || t, d.v); break;
     case 'pal-agent': palState.agent = d.id; renderPalette(); palq.focus(); break;
     case 'view': ui.popKey === 'view' ? closePop() : viewPop(); break;
@@ -2557,6 +3720,7 @@ document.addEventListener('click', e => {
     case 'rename': startRename(d.id, 'side'); break;
     case 'pin': closePop(); task.pinned = !task.pinned; save(); vt(render); break;
     case 'archive': closePop(); setArchived([task], true); break;
+    case 'end': closePop(); endTask(task); break;
     case 'unarchive': closePop(); setArchived([task], false); break;
     case 'archive-done': setArchived(tasks.filter(x => x.state === 'done' && !x.archived && (!ui.filter || x.project === ui.filter)), true); break;
     case 'move': closePop(); task.project = d.v; save(); vt(render); break;
@@ -2631,8 +3795,8 @@ document.addEventListener('keydown', e => {
     const t = cur();
     if (!t) return;
     if (e.target.id === 'ask-input') { if (e.target.value.trim()) answer(e.target.value.trim()); return; }
-    if (isReal(t) && !t.running && t.cwd && !t.removed && !e.target.closest('button, input, textarea, a, #pop')) { e.preventDefault(); resumeTask(t); return; }
     if (t.ask && t.ask.type === 'permission' && !e.target.closest('button, input, textarea, a, #pop')) { e.preventDefault(); answer('uma vez'); }
+    if (t.ask && (t.ask.type === 'plan' || t.ask.type === 'questions') && !e.target.closest('button, input, textarea, a, #pop')) { const b = $('ask-ok'); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
   }
 });
 new MutationObserver(syncBrowser).observe(pop, { attributes: true, attributeFilter: ['hidden'] });
@@ -2642,7 +3806,7 @@ new ResizeObserver(fitAll).observe($('shell-host'));
 new MutationObserver(syncBrowser).observe($('sheet'), { attributes: true, attributeFilter: ['open'] });
 new ResizeObserver(() => syncBrowser()).observe($('c-body'));
 addEventListener('beforeunload', () => { if (T) T.core.invoke('browser_hide').catch(() => {}); });
-mqMid.addEventListener('change', () => { ui.companion = !mqMid.matches; render(); });
+mqMid.addEventListener('change', () => { if (mqMid.matches) ui.companion = false; render(); });
 mqSmall.addEventListener('change', () => { ui.sidebar = !mqSmall.matches; render(); });
 
 if (T) T.core.invoke('detect_editors').then(list => { extEditors = list; if (ui.tab === 'editor') paintEdChrome(); }).catch(() => {});
