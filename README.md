@@ -69,7 +69,24 @@ npm run dev      # abre o app em modo de desenvolvimento
 npm run build    # gera o .app e o .dmg em src-tauri/target/release/bundle
 ```
 
-`app/index.html` é a interface inteira; `npm run vendor` empacota o editor e o terminal em `app/vendor/`.
+A interface fica em `app/`, sem build: `index.html` (a estrutura), `styles.css` e `js/`, um arquivo por área,
+carregados em ordem como scripts comuns (compartilham o escopo global):
+
+| Arquivo | O que tem |
+|---|---|
+| `js/base.js` | dados, agentes, projetos, salvar e carregar |
+| `js/sidebar.js` | barra lateral, seletor de projeto, uso do plano |
+| `js/workspace.js` | terminal, painel de apoio, editor, busca |
+| `js/tasks.js` | tarefas reais, ganchos, tamanho do texto |
+| `js/chat.js` | protocolo do Claude Code: mensagens, permissões, entrega, receitas, contexto |
+| `js/chat-view.js` | desenho do chat, caixa de mensagem, autocompletar |
+| `js/agent.js` | permissões, worktree, fila entre tarefas, diff, juntar, navegador, atualizações |
+| `js/shell.js` | primeira abertura, Ajustes, menus, arrastar e colar, ações de tarefa |
+| `js/palette.js` | paleta de comandos e nova tarefa |
+| `js/events.js` | teclado, cliques e inicialização |
+
+Código que roda ao carregar só pode usar o que veio antes; funções chamadas depois (cliques, eventos) usam qualquer arquivo.
+`npm run vendor` empacota o editor e o terminal em `app/vendor/`.
 O lado nativo fica em `src-tauri/src/`.
 
 ## Licença
