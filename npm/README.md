@@ -1,7 +1,7 @@
 # dayshift
 
-Instala e abre o [Dayshift](https://github.com/zaiinehaniel/dayshift), o app para Mac que roda seus agentes de código
-(Claude Code, Codex, Gemini CLI, OpenCode) em tarefas paralelas.
+Instala e abre o [Dayshift](https://github.com/zaiinehaniel/dayshift), o app para Mac que orquestra o Claude Code
+em tarefas paralelas.
 
 ```bash
 npx dayshift          # instala e abre

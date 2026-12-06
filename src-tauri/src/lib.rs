@@ -1,4 +1,5 @@
 mod browser;
+mod chat;
 mod git;
 mod hooks;
 mod mac;
@@ -211,9 +212,6 @@ struct AgentInfo {
 /// Agentes que o Dayshift sabe iniciar: id e nome do executável.
 const AGENTS: &[(&str, &str)] = &[
     ("claude", "claude"),
-    ("codex", "codex"),
-    ("gemini", "gemini"),
-    ("opencode", "opencode"),
 ];
 
 /// O PATH que o usuário tem no terminal. Um app aberto pelo Finder não herda o PATH do shell,
@@ -550,6 +548,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(pty::Ptys::default())
+        .manage(chat::Chats::default())
         .manage(browser::Browser::default())
         .manage(OpenUrls::default())
         .menu(mac::menu)
@@ -572,8 +571,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             detect_project, detect_agents, list_files, read_text_file, write_text_file,
             search_project, file_changes, detect_editors, open_external,
-            scan_projects, save_paste, mac::set_attention, hooks::hook_answer,
+            scan_projects, save_paste, mac::set_attention,
             pty::pty_spawn, pty::pty_attach, pty::pty_detach, pty::pty_forget, pty::pty_write, pty::pty_resize, pty::pty_kill, pty::pty_stats,
+            chat::chat_spawn, chat::chat_send, chat::chat_history, chat::chat_image, chat::chat_sessions, chat::chat_meta, chat::chat_usage, git::task_pr_status, git::task_pr_merge,
             git::task_create, git::task_diff, git::task_file_diff, git::task_pr, git::task_remove, git::task_merge,
             take_open_urls,
             browser::browser_open, browser::browser_bounds, browser::browser_hide, browser::browser_go,

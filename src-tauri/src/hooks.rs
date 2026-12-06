@@ -1,48 +1,17 @@
 //! Como o Dayshift sabe o estado de cada agente: um servidor HTTP local só para os ganchos.
-//! O Claude Code chama os ganchos (via --settings, sem mexer na configuração do usuário);
-//! o Codex chama o `notify` ao terminar cada vez.
-//! O pedido de permissão do Claude Code (PermissionRequest) fica esperando aqui até você responder na
-//! interface; se ninguém responder, a resposta vai vazia e o Claude Code mostra o pedido no terminal.
+//! O Claude Code chama os ganchos (via --settings, sem mexer na configuração do usuário). A permissão
+//! não passa por aqui: no chat ela chega pelo próprio stream-json.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::mpsc::{channel, Sender};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager, State};
-
-type Pending = Arc<Mutex<HashMap<String, Sender<String>>>>;
-
-/// Quanto um pedido de permissão espera pela interface antes de voltar para o terminal.
-const WAIT: u64 = 3600;
+use tauri::{AppHandle, Emitter, Manager};
 
 pub struct HookServer {
     pub port: u16,
     pub token: String,
+    /// O arquivo de --settings com os ganchos do Dayshift.
     pub settings: PathBuf,
-    pending: Pending,
-}
-
-/// A resposta da interface a um pedido de permissão: o JSON que o gancho devolve ao Claude Code,
-/// ou vazio para deixar o pedido aparecer no terminal.
-#[tauri::command]
-pub fn hook_answer(server: State<'_, HookServer>, req: String, body: String) -> bool {
-    match server.pending.lock().unwrap().remove(&req) {
-        Some(tx) => tx.send(body).is_ok(),
-        None => false,
-    }
-}
-
-impl HookServer {
-    fn url(&self, task: &str, src: &str) -> String {
-        format!("http://127.0.0.1:{}/hook/{task}?t={}&src={src}", self.port, self.token)
-    }
-    /// Valor TOML do `notify` do Codex: ele acrescenta o JSON do evento como último argumento.
-    pub fn codex_notify(&self, task: &str) -> String {
-        format!(r#"["curl","-s","-m","2","-X","POST","{}","--data-binary"]"#, self.url(task, "codex"))
-    }
 }
 
 fn random_token() -> String {
@@ -59,34 +28,26 @@ pub fn start(app: &AppHandle) -> HookServer {
     let token = random_token();
     let dir = app.path().app_data_dir().unwrap_or_else(|_| std::env::temp_dir());
     let _ = std::fs::create_dir_all(&dir);
-    let settings = dir.join("claude-hooks.json");
+    let settings = dir.join("claude-hooks-chat.json");
     let cmd = r#"curl -s -m 2 -X POST --data-binary @- "http://127.0.0.1:${DAYSHIFT_PORT}/hook/${DAYSHIFT_TASK}?t=${DAYSHIFT_TOKEN}&src=claude" >/dev/null 2>&1 || true"#;
     let hook = serde_json::json!([{ "hooks": [{ "type": "command", "command": cmd, "timeout": 5 }] }]);
     let tool = serde_json::json!([{ "matcher": "*", "hooks": [{ "type": "command", "command": cmd, "timeout": 5 }] }]);
-    let ask = format!(
-        r#"curl -s -m {} -X POST --data-binary @- "http://127.0.0.1:${{DAYSHIFT_PORT}}/hook/${{DAYSHIFT_TASK}}?t=${{DAYSHIFT_TOKEN}}&src=claude&wait=1" 2>/dev/null || true"#,
-        WAIT + 5
-    );
-    let permission = serde_json::json!([{ "matcher": "*", "hooks": [{ "type": "command", "command": ask, "timeout": WAIT + 10 }] }]);
     let json = serde_json::json!({ "hooks": {
         "SessionStart": hook, "UserPromptSubmit": hook, "Notification": hook, "Stop": hook,
-        "PreToolUse": tool, "PostToolUse": tool, "PermissionRequest": permission
+        "PreToolUse": tool, "PostToolUse": tool
     }});
     let _ = std::fs::write(&settings, serde_json::to_vec_pretty(&json).unwrap_or_default());
 
     let app = app.clone();
     let tok = token.clone();
-    let pending: Pending = Arc::default();
-    let waiting = pending.clone();
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let app = app.clone();
             let tok = tok.clone();
-            let waiting = waiting.clone();
-            std::thread::spawn(move || handle(stream, &app, &tok, &waiting));
+            std::thread::spawn(move || handle(stream, &app, &tok));
         }
     });
-    HookServer { port, token, settings, pending }
+    HookServer { port, token, settings }
 }
 
 fn reply(stream: &TcpStream, body: &str) {
@@ -99,7 +60,7 @@ fn reply(stream: &TcpStream, body: &str) {
     let _ = out.write_all(head.as_bytes()).and_then(|_| out.write_all(body.as_bytes()));
 }
 
-fn handle(stream: TcpStream, app: &AppHandle, token: &str, pending: &Pending) {
+fn handle(stream: TcpStream, app: &AppHandle, token: &str) {
     let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(3)));
     let mut reader = BufReader::new(&stream);
     let mut first = String::new();
@@ -131,19 +92,6 @@ fn handle(stream: TcpStream, app: &AppHandle, token: &str, pending: &Pending) {
     }
     let payload: serde_json::Value = serde_json::from_slice(&body)
         .unwrap_or_else(|_| serde_json::Value::String(String::from_utf8_lossy(&body).into_owned()));
-    if param("wait") != "1" {
-        reply(&stream, "");
-        let _ = app.emit("agent-hook", serde_json::json!({ "task": task, "src": param("src"), "payload": payload }));
-        return;
-    }
-    // Pedido de permissão: segura a conexão até a interface responder.
-    let req = crate::hooks::random_token();
-    let (tx, rx) = channel();
-    pending.lock().unwrap().insert(req.clone(), tx);
-    let _ = app.emit("agent-hook", serde_json::json!({ "task": task, "src": param("src"), "payload": payload, "req": req }));
-    let answer = rx.recv_timeout(Duration::from_secs(WAIT)).unwrap_or_default();
-    if pending.lock().unwrap().remove(&req).is_some() {
-        let _ = app.emit("hook-expired", serde_json::json!({ "req": req }));
-    }
-    reply(&stream, &answer);
+    reply(&stream, "");
+    let _ = app.emit("agent-hook", serde_json::json!({ "task": task, "src": param("src"), "payload": payload }));
 }

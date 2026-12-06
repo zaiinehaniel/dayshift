@@ -159,6 +159,32 @@ pub async fn task_pr(cwd: String, branch: String, base_ref: Option<String>) -> R
     }
 }
 
+fn gh(cwd: &std::path::Path, args: &[&str]) -> Result<String, String> {
+    let out = Command::new("gh")
+        .current_dir(cwd)
+        .env("PATH", crate::login_path())
+        .args(args)
+        .output()
+        .map_err(|e| format!("gh: {e}. Instale com brew install gh."))?;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}
+
+/// Estado do PR da branch (aberto, juntado, verificações) como o JSON do `gh pr view`.
+#[tauri::command]
+pub async fn task_pr_status(cwd: String, branch: String) -> Result<String, String> {
+    gh(&crate::expand_home(&cwd), &["pr", "view", &branch, "--json", "number,url,state,isDraft,mergeStateStatus,statusCheckRollup"])
+}
+
+/// Junta o PR da branch com squash (o pedido parte do botão "Juntar" do Dayshift).
+#[tauri::command]
+pub async fn task_pr_merge(cwd: String, branch: String) -> Result<String, String> {
+    gh(&crate::expand_home(&cwd), &["pr", "merge", &branch, "--squash"]).map(|o| if o.is_empty() { "PR juntado.".into() } else { o })
+}
+
 /// Remove o worktree; apaga a branch só se ela já foi juntada (git branch -d).
 #[tauri::command]
 pub async fn task_remove(repo: String, cwd: String, branch: Option<String>) -> Result<String, String> {
