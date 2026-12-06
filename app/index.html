@@ -315,6 +315,18 @@ html[data-theme="light"] { --syn-k: #ad3da4; --syn-s: #c4301b; --syn-c: #5d6c79;
 .proj-main .num { color: var(--text2); font-size: 12px; }
 .proj-add { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 8px 6px 12px; border-radius: 8px; color: var(--text2); }
 .proj-add:hover { background: var(--fill); color: var(--text); }
+.proj-switch { flex: none; display: flex; align-items: center; gap: 8px; height: 30px; margin: 0 10px 6px; padding: 0 6px 0 8px; border-radius: 8px; font-weight: 500; }
+.proj-switch:hover, .proj-switch[aria-expanded="true"] { background: var(--fill); }
+.proj-switch > .ic:first-child { color: var(--text2); }
+.proj-switch .ps-name { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.proj-switch .num { color: var(--text2); font-size: 12px; font-weight: 400; }
+.proj-switch .ps-chev { color: var(--text2); transform: rotate(90deg); }
+.pop.projs { width: 264px; padding: 6px; }
+.pj-q { width: 100%; height: 28px; margin-bottom: 4px; padding: 0 9px; border: 0; border-radius: 7px; background: var(--fill); }
+.pj-list { max-height: min(380px, 60vh); overflow-y: auto; }
+.pj-list .proj-main .ic { color: var(--text2); }
+.pj-list .proj.kb { background: var(--fill); }
+.pj-none { padding: 8px 10px; font-size: 12px; color: var(--text2); }
 
 .title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
 .tt { min-width: 0; flex: 1; }
@@ -524,6 +536,19 @@ label.ob-row:hover { background: var(--fill); }
 .pal-row > span { width: 52px; flex: none; font-size: 12px; color: var(--text2); }
 .pal-row .seg { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .pal-row .seg button { flex: none; padding: 0 10px; white-space: nowrap; }
+.pal-pick { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; height: 28px; padding: 0 8px 0 6px; border-radius: 8px; background: var(--fill2); font-size: 12px; font-weight: 500; }
+.pal-pick:hover, .pal-pick[aria-expanded="true"] { background: var(--fill); box-shadow: inset 0 0 0 1px var(--line); }
+.pal-pick > span:not(.pic) { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-pick .ic { flex: none; color: var(--text2); transform: rotate(90deg); }
+.pal-pick[aria-expanded="true"] .ic { transform: rotate(-90deg); }
+.pal-pp { flex: 1 1 100%; margin-left: 64px; padding: 6px; border-radius: 10px; background: var(--fill); }
+.pal-pp input { width: 100%; height: 28px; margin-bottom: 4px; padding: 0 9px; border: 0; outline: 0; border-radius: 7px; background: var(--bg-elev); }
+.pal-pp-list { max-height: 216px; overflow-y: auto; }
+.pal-pp-list .pal-item { height: 30px; text-align: left; }
+.pal-pp-list .pal-item > .pic { flex: none; }
+.pal-pp-list .pal-item > span:not(.pic) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-pp-list .pal-item .ic { color: var(--accent-text); }
+.pal-pp-list .pal-item[aria-selected="true"] .ic { color: #fff; }
 .seg button.ag { display: inline-flex; align-items: center; gap: 6px; }
 .pal-hint { flex: 1 1 100%; font-size: 12px; color: var(--text2); }
 .pal-hint code { font: 11.5px var(--mono); color: var(--text); }
@@ -553,6 +578,12 @@ html.native[data-theme="light"] { --bg-side: rgba(246, 246, 249, .46); --side-so
 <link rel="stylesheet" href="vendor/xterm.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="ag-codex" gradientUnits="userSpaceOnUse" x1="12" x2="12" y1="0" y2="24"><stop stop-color="#b1a7ff"/><stop offset=".5" stop-color="#7a9dff"/><stop offset="1" stop-color="#3941ff"/></linearGradient>
+  <linearGradient id="ag-gemini-g" gradientUnits="userSpaceOnUse" x1="7" x2="11" y1="15.5" y2="12"><stop stop-color="#08b962"/><stop offset="1" stop-color="#08b962" stop-opacity="0"/></linearGradient>
+  <linearGradient id="ag-gemini-r" gradientUnits="userSpaceOnUse" x1="8" x2="11.5" y1="5.5" y2="11"><stop stop-color="#f94543"/><stop offset="1" stop-color="#f94543" stop-opacity="0"/></linearGradient>
+  <linearGradient id="ag-gemini-y" gradientUnits="userSpaceOnUse" x1="3.5" x2="17.5" y1="13.5" y2="12"><stop stop-color="#fabc12"/><stop offset=".46" stop-color="#fabc12" stop-opacity="0"/></linearGradient>
+</defs></svg>
 <div class="desktop">
   <main class="window sidebar-open companion-open" id="win">
     <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -564,6 +595,7 @@ html.native[data-theme="light"] { --bg-side: rgba(246, 246, 249, .46); --side-so
         <button class="ib" data-act="new" aria-label="Nova tarefa" title="Nova tarefa" data-ic="plus"></button>
       </div>
       <button class="search" data-act="palette"><i data-ic="search"></i><span>Buscar ou executar</span><kbd>⌘K</kbd></button>
+      <button class="proj-switch" id="proj-switch" data-act="proj-switch" aria-haspopup="true" aria-expanded="false"></button>
       <nav class="side-scroll" id="side-list"></nav>
       <div class="side-foot" id="side-foot"></div>
     </aside>
@@ -656,12 +688,22 @@ const baseProjects = window.__TAURI__ ? [] : [
 ];
 
 
-/* Agentes que o Dayshift sabe iniciar. Marcas: Simple Icons. */
+/* Agentes que o Dayshift sabe iniciar, com a marca oficial de cada um (desenhos do Simple Icons e do Lobe Icons).
+   Cada camada é um path; as marcadas com extra somem na versão de uma cor só (a lista de tarefas). */
+const GEMINI_D = "M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z";
 const AGENTS = {
-  claude: { name: 'Claude Code', cmd: 'claude', color: '#d97757', d: "m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z" },
-  codex: { name: 'Codex', cmd: 'codex', color: 'currentColor', d: "M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z" },
-  gemini: { name: 'Gemini CLI', cmd: 'gemini', color: '#8e75b2', d: "M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81" },
-  opencode: { name: 'OpenCode', cmd: 'opencode', color: 'currentColor', d: null }
+  claude: { name: 'Claude Code', cmd: 'claude', art: [{ d: "m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z", fill: '#d97757' }] },
+  codex: { name: 'Codex', cmd: 'codex', art: [{ d: "M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z", fill: 'url(#ag-codex)', evenodd: true }] },
+  gemini: { name: 'Gemini CLI', cmd: 'gemini', art: [
+    { d: GEMINI_D, fill: '#3186ff' },
+    { d: GEMINI_D, fill: 'url(#ag-gemini-g)', extra: true },
+    { d: GEMINI_D, fill: 'url(#ag-gemini-r)', extra: true },
+    { d: GEMINI_D, fill: 'url(#ag-gemini-y)', extra: true }
+  ] },
+  opencode: { name: 'OpenCode', cmd: 'opencode', art: [
+    { d: 'M22 24H2V0h20zM17 4.8H7v14.4h10z', fill: 'currentColor', evenodd: true },
+    { d: 'M17 9.6H7v9.6h10z', fill: 'currentColor', opacity: .4 }
+  ] }
 };
 const AGENT_ORDER = ['claude', 'codex', 'gemini', 'opencode'];
 /* Quanto o agente pode fazer sozinho. Vazio: o que já está configurado no próprio agente. */
@@ -683,8 +725,9 @@ const firstInstalled = () => AGENT_ORDER.find(isInstalled) || null;
 const agentName = id => (AGENTS[id] || { name: id }).name;
 function agentMark(id, s = 14, mono = false) {
   const a = AGENTS[id];
-  if (!a || !a.d) return `<svg class="am" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" opacity=".18"/><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" font-family="-apple-system, sans-serif">${esc((a ? a.name : id)[0])}</text></svg>`;
-  return `<svg class="am" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${a.d}" fill="${mono ? 'currentColor' : a.color}"/></svg>`;
+  if (!a) return `<svg class="am" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" opacity=".18"/><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" font-family="-apple-system, sans-serif">${esc(String(id)[0] || '?')}</text></svg>`;
+  const paths = a.art.filter(l => !(mono && l.extra)).map(l => `<path d="${l.d}" fill="${mono ? 'currentColor' : l.fill}"${l.evenodd ? ' fill-rule="evenodd"' : ''}${l.opacity ? ` opacity="${l.opacity}"` : ''}/>`).join('');
+  return `<svg class="am" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 }
 
 /* Arquivos com conteúdo de exemplo para o editor embutido. */
@@ -965,17 +1008,40 @@ function renderSidebar() {
     h += groupHeader('archived', 'Arquivadas', arch.length);
     if (!ui.collapsed.archived) h += arch.length ? arch.map(t => taskRow(t)).join('') : '<div class="group-empty">Nada arquivado.</div>';
   }
-  h += groupHeader('projects', 'Projetos', null);
-  if (!ui.collapsed.projects) {
-    for (const p of projects) {
-      const n = tasks.filter(t => t.project === p.id && !t.archived).length;
-      h += `<div class="proj" data-id="${p.id}"><button class="proj-main" data-act="filter" data-id="${p.id}" aria-pressed="${ui.filter === p.id}">${projIcon(p, 18)}<span>${esc(p.name)}</span><span class="num">${n}</span></button><button class="t-more" data-act="proj-edit" data-id="${p.id}" aria-label="Personalizar ${esc(p.name)}">${icon('more', 16)}</button></div>`;
-    }
-    h += `<button class="proj-add" data-act="proj-add">${icon('plus', 14)}<span>Adicionar projeto</span></button>`;
-  }
   $('side-list').innerHTML = h;
+  renderProjSwitch();
   renderSideFoot();
 }
+
+/* Seletor de projeto: botão no topo da barra lateral que abre uma lista com busca. */
+function renderProjSwitch() {
+  const p = ui.filter && projects.find(x => x.id === ui.filter);
+  const n = tasks.filter(t => !t.archived && (!p || t.project === p.id)).length;
+  const el = $('proj-switch');
+  el.innerHTML = `${p ? projIcon(p, 18) : icon('folder', 16)}<span class="ps-name">${p ? esc(p.name) : 'Todos os projetos'}</span><span class="num">${n}</span>${icon('fwd', 12).replace('class="ic"', 'class="ic ps-chev"')}`;
+  el.title = 'Trocar de projeto';
+  el.setAttribute('aria-expanded', ui.popKey === 'projs');
+}
+function projRows(q) {
+  q = (q || '').trim().toLowerCase();
+  const list = projects.filter(p => !q || p.name.toLowerCase().includes(q));
+  const row = (id, iconHTML, name, n) => `<div class="proj"${id ? ` data-id="${id}"` : ''}><button class="proj-main" data-act="filter-set" data-id="${id}" aria-pressed="${(ui.filter || '') === id}">${iconHTML}<span>${name}</span><span class="num">${n}</span></button>${id ? `<button class="t-more" data-act="proj-edit" data-id="${id}" aria-label="Personalizar ${name}">${icon('more', 16)}</button>` : ''}</div>`;
+  let h = q ? '' : row('', icon('folder', 18), 'Todos os projetos', tasks.filter(t => !t.archived).length);
+  h += list.map(p => row(p.id, projIcon(p, 18), esc(p.name), tasks.filter(t => t.project === p.id && !t.archived).length)).join('');
+  if (q && !list.length) h += '<div class="pj-none">Nenhum projeto com esse nome.</div>';
+  return h;
+}
+function projSwitchPop() {
+  const el = $('proj-switch');
+  openPop('projs', `<input class="pj-q" id="pj-q" type="text" placeholder="Buscar projeto" autocomplete="off" spellcheck="false" aria-label="Buscar projeto">
+    <div class="pj-list" id="pj-list">${projRows('')}</div>
+    <div class="menu-sep"></div><button class="menu-item" data-act="proj-add">${icon('plus', 15)}Adicionar projeto</button>`, 'projs', below(el));
+  renderProjSwitch();
+  $('pj-q').focus();
+  const on = $('pj-list').querySelector('.proj-main[aria-pressed="true"]');
+  if (on) on.scrollIntoView({ block: 'nearest' });
+}
+function setFilter(id) { ui.filter = id || null; closePop(); renderSidebar(); }
 
 function renderSideFoot() {
   syncAttention();
@@ -1893,7 +1959,7 @@ function command(id) {
     case 'settings': openPrefs(); break;
     case 'update': checkUpdate(true); break;
     case 'new': openPalette('new'); break;
-    case 'proj-add': addProject(); break;
+    case 'proj-add': closePop(); addProject(); break;
     case 'quick-open': pal.open && palState.mode === 'file' ? pal.close() : openPalette('file'); break;
     case 'grep': pal.open && palState.mode === 'grep' ? pal.close() : openPalette('grep'); break;
     case 'palette': pal.open && palState.mode === 'cmd' ? pal.close() : openPalette('cmd'); break;
@@ -2134,7 +2200,7 @@ function setArchived(list, value) {
 
 /* Menus e folhas flutuantes */
 const pop = $('pop');
-const OPENERS = '[data-act="view"], [data-act="task-menu"], [data-act="proj-edit"]';
+const OPENERS = '[data-act="view"], [data-act="task-menu"], [data-act="proj-edit"], [data-act="proj-switch"]';
 function openPop(key, html, cls, place) {
   const same = !pop.hidden && ui.popKey === key;
   ui.popKey = key;
@@ -2144,7 +2210,7 @@ function openPop(key, html, cls, place) {
   pop.style.left = Math.max(8, Math.min(at.x, innerWidth - r.width - 8)) + 'px';
   pop.style.top = Math.max(8, Math.min(at.y, innerHeight - r.height - 8)) + 'px';
 }
-function closePop() { if (pop.hidden) return; pop.hidden = true; pop.innerHTML = ''; ui.popKey = null; ui.popProj = null; }
+function closePop() { if (pop.hidden) return; const was = ui.popKey; pop.hidden = true; pop.innerHTML = ''; ui.popKey = null; ui.popProj = null; if (was === 'projs') renderProjSwitch(); }
 const below = el => () => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.bottom + 6 }; };
 
 function taskMenu(id, place) {
@@ -2276,11 +2342,23 @@ const pal = $('pal'), palq = $('palq');
 const palState = { mode: 'cmd', idx: 0, items: [], project: 'mesa', agent: null };
 function openPalette(mode) {
   closePop();
-  palState.mode = mode; palState.idx = 0; palState.project = ui.filter || curPid(); palState.agent = agentFor(palState.project); palState.perm = permFor(palState.project); palState.inPlace = false;
+  palState.mode = mode; palState.idx = 0; palState.projOpen = false; palState.project = ui.filter || curPid(); palState.agent = agentFor(palState.project); palState.perm = permFor(palState.project); palState.inPlace = false;
   palq.value = mode === 'grep' ? grepState.q : '';
   if (!pal.open) pal.showModal();
   if (mode === 'grep') { runGrep(); palq.select(); } else renderPalette();
   palq.focus();
+}
+/* Lista de projetos da nova tarefa: busca por nome, ↑/↓ e Enter. */
+function palProjRows(q) {
+  q = norm((q || '').trim());
+  const list = projects.filter(p => !q || norm(p.name).includes(q));
+  if (!list.length) return '<div class="pj-none">Nenhum projeto com esse nome.</div>';
+  return list.map((p, i) => `<button class="pal-item" role="option" data-act="pal-proj" data-id="${p.id}" aria-selected="${q ? i === 0 : p.id === palState.project}">${projIcon(p, 16)}<span>${esc(p.name)}</span>${p.id === palState.project ? icon('check', 14) : ''}</button>`).join('');
+}
+function togglePalProj(open) {
+  palState.projOpen = open; renderPalette();
+  if (open) { $('pal-pq').focus(); const on = $('pal-pp-list').querySelector('[aria-selected="true"]'); if (on) on.scrollIntoView({ block: 'nearest' }); }
+  else palq.focus();
 }
 function renderPalette() {
   const isNew = palState.mode === 'new';
@@ -2293,7 +2371,9 @@ function renderPalette() {
   if (isNew) {
     const ag = palState.agent, pn = P(palState.project).name;
     const agents = AGENT_ORDER.filter(isInstalled);
-    $('pal-new').innerHTML = `<div class="pal-row"><span>Projeto</span><div class="seg" role="group" aria-label="Projeto">${projects.map(p => `<button data-act="pal-proj" data-id="${p.id}" aria-pressed="${p.id === palState.project}">${esc(p.name)}</button>`).join('')}</div></div>
+    const cp = P(palState.project);
+    $('pal-new').innerHTML = `<div class="pal-row"><span>Projeto</span><button class="pal-pick" data-act="pal-proj-open" aria-haspopup="listbox" aria-expanded="${!!palState.projOpen}">${projIcon(cp, 16)}<span>${esc(cp.name)}</span>${icon('fwd', 12)}</button></div>
+      ${palState.projOpen ? `<div class="pal-pp"><input id="pal-pq" type="text" placeholder="Buscar projeto" autocomplete="off" spellcheck="false" aria-label="Buscar projeto"><div class="pal-pp-list" id="pal-pp-list" role="listbox" aria-label="Projeto">${palProjRows('')}</div></div>` : ''}
       ${agents.length ? `<div class="pal-row"><span>Agente</span><div class="seg" role="group" aria-label="Agente">${agents.map(id => `<button class="ag" data-act="pal-agent" data-id="${id}" aria-pressed="${id === ag}">${agentMark(id, 13)}${esc(agentName(id))}</button>`).join('')}</div></div>
       ${hasPerms(ag) ? `<div class="pal-row"><span>Modo</span><div class="seg" role="group" aria-label="Modo de permissão">${PERM_ORDER.map(m => `<button data-act="pal-perm" data-v="${m}" aria-pressed="${m === palState.perm}" title="${esc(PERMS[m].desc)}">${PERMS[m].short}</button>`).join('')}</div></div>` : ''}
       ${T ? `<div class="pal-row"><span>Onde</span><div class="seg" role="group" aria-label="Onde a tarefa roda"><button data-act="pal-place" data-v="" aria-pressed="${!palState.inPlace}" title="Uma cópia do projeto num branch só desta tarefa">Branch nova</button><button data-act="pal-place" data-v="1" aria-pressed="${!!palState.inPlace}" title="Direto na pasta do projeto, sem branch">Na pasta</button></div></div>` : ''}
@@ -2357,6 +2437,19 @@ function runPalette(i) {
   if (!it.keep) pal.close();
   it.run();
 }
+pal.addEventListener('keydown', e => {
+  if (e.target.id !== 'pal-pq') return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); togglePalProj(false); return; }
+  if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault(); e.stopPropagation();
+  const rows = [...$('pal-pp-list').querySelectorAll('.pal-item')];
+  if (!rows.length) return;
+  let i = rows.findIndex(r => r.getAttribute('aria-selected') === 'true');
+  if (e.key === 'Enter') { rows[Math.max(0, i)].click(); return; }
+  i = e.key === 'ArrowDown' ? (i + 1) % rows.length : (i <= 0 ? rows.length - 1 : i - 1);
+  rows.forEach((r, k) => r.setAttribute('aria-selected', k === i));
+  rows[i].scrollIntoView({ block: 'nearest' });
+});
 palq.addEventListener('input', () => { palState.idx = 0; palState.mode === 'grep' ? runGrep() : renderPalette(); });
 palq.addEventListener('keydown', e => {
   if (palState.mode === 'new') {
@@ -2404,7 +2497,8 @@ document.addEventListener('click', e => {
   switch (d.act) {
     case 'select': if (e.detail === 2 && e.target.closest('.t-title')) startRename(d.id, 'side'); else select(d.id); break;
     case 'rename-title': if (e.detail === 2) startRename(t.id, 'title'); break;
-    case 'filter': ui.filter = ui.filter === d.id ? null : d.id; renderSidebar(); break;
+    case 'filter-set': setFilter(d.id); break;
+    case 'proj-switch': ui.popKey === 'projs' ? closePop() : projSwitchPop(); break;
     case 'collapse': ui.collapsed[d.k] = !ui.collapsed[d.k]; save(); renderSidebar(); break;
     case 'toggle-sidebar': ui.sidebar = !ui.sidebar; render(); break;
     case 'toggle-companion': ui.companion = !ui.companion; render(); break;
@@ -2450,7 +2544,8 @@ document.addEventListener('click', e => {
     case 'palette': openPalette('cmd'); break;
     case 'new': openPalette('new'); break;
     case 'pal-run': runPalette(+d.i); break;
-    case 'pal-proj': palState.project = d.id; palState.agent = agentFor(d.id); palState.perm = permFor(d.id); renderPalette(); palq.focus(); break;
+    case 'pal-proj-open': togglePalProj(!palState.projOpen); break;
+    case 'pal-proj': palState.projOpen = false; palState.project = d.id; palState.agent = agentFor(d.id); palState.perm = permFor(d.id); renderPalette(); palq.focus(); break;
     case 'pal-perm': palState.perm = d.v; renderPalette(); palq.focus(); break;
     case 'pal-place': palState.inPlace = !!d.v; renderPalette(); palq.focus(); break;
     case 'perm-pop': permPop(task || t, d.id ? () => ({ x: innerWidth / 2 - 150, y: 120 }) : below(el)); break;
@@ -2466,7 +2561,7 @@ document.addEventListener('click', e => {
     case 'archive-done': setArchived(tasks.filter(x => x.state === 'done' && !x.archived && (!ui.filter || x.project === ui.filter)), true); break;
     case 'move': closePop(); task.project = d.v; save(); vt(render); break;
     case 'proj-edit': ui.popKey === 'proj:' + d.id ? closePop() : projPop(d.id); break;
-    case 'proj-add': addProject(); break;
+    case 'proj-add': closePop(); addProject(); break;
     case 'pe-agent': P(ui.popProj).agent = d.v; projChanged(true); break;
     case 'pe-finish': P(ui.popProj).finish = d.v === 'merge' ? 'merge' : undefined; projChanged(true); renderCompanionHead(); break;
     case 'pe-mode': {
@@ -2482,6 +2577,8 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => { if (e.target.closest('.md-prev a')) e.preventDefault(); }, true);
 document.addEventListener('input', e => {
   const id = e.target.id;
+  if (id === 'pal-pq') { $('pal-pp-list').innerHTML = palProjRows(e.target.value); return; }
+  if (id === 'pj-q') { $('pj-list').innerHTML = projRows(e.target.value); return; }
   if (id === 'pe-name') { const p = P(ui.popProj); p.name = e.target.value.trim() || p.name; projChanged(false); }
 });
 document.addEventListener('change', e => {
@@ -2503,6 +2600,17 @@ document.addEventListener('keydown', e => {
     if (!mod) return;
   }
   if (e.target.id === 'rename') { if (e.key === 'Enter') endRename(true); else if (e.key === 'Escape') endRename(false); return; }
+  if (e.target.id === 'pj-q' && (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    e.preventDefault();
+    const rows = [...$('pj-list').querySelectorAll('.proj')];
+    if (!rows.length) return;
+    let i = rows.findIndex(r => r.classList.contains('kb'));
+    if (e.key === 'Enter') { const r = rows[Math.max(0, i)]; setFilter(r.dataset.id); return; }
+    rows.forEach(r => r.classList.remove('kb'));
+    i = e.key === 'ArrowDown' ? (i + 1) % rows.length : (i <= 0 ? rows.length - 1 : i - 1);
+    rows[i].classList.add('kb'); rows[i].scrollIntoView({ block: 'nearest' });
+    return;
+  }
   if (mod && key === 'k') { e.preventDefault(); pal.open ? pal.close() : openPalette('cmd'); return; }
   if (mod && key === 'j') { e.preventDefault(); next(); return; }
   if (mod && key === ',') { e.preventDefault(); openPrefs(); return; }
