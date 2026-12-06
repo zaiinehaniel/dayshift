@@ -57,6 +57,8 @@ pub struct ChatArgs {
     model: Option<String>,
     /// Retoma a sessão só até esta mensagem (voltar no tempo), numa cópia nova da conversa.
     resume_at: Option<String>,
+    /// Esforço da sessão (low, medium, high, xhigh, max); vazio usa o das configurações.
+    effort: Option<String>,
 }
 
 fn user_line(text: &str) -> String {
@@ -78,10 +80,12 @@ pub fn chat_spawn(app: AppHandle, chats: State<'_, Chats>, hooks: State<'_, Hook
     let resume = if resume_at.is_some() { format!("{resume} --resume-session-at \"$DAYSHIFT_RESUME_AT\" --fork-session") } else { resume.to_string() };
     let model = args.model.as_deref().filter(|m| !m.is_empty() && *m != "default");
     let model_flag = if model.is_some() { " --model \"$DAYSHIFT_MODEL\"" } else { "" };
+    let effort = args.effort.as_deref().filter(|e| ["low", "medium", "high", "xhigh", "max"].contains(e));
+    let effort_flag = if effort.is_some() { " --effort \"$DAYSHIFT_EFFORT\"" } else { "" };
     // Os valores vêm por variável de ambiente, então nada precisa de escape.
     let script = format!(
         "exec claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages \
-         --replay-user-messages --permission-prompt-tool stdio --chrome --settings \"$DAYSHIFT_SETTINGS\"{flags}{model_flag}{resume}"
+         --replay-user-messages --permission-prompt-tool stdio --chrome --settings \"$DAYSHIFT_SETTINGS\"{flags}{model_flag}{effort_flag}{resume}"
     );
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".into());
     let mut cmd = Command::new(&shell);
@@ -109,6 +113,9 @@ pub fn chat_spawn(app: AppHandle, chats: State<'_, Chats>, hooks: State<'_, Hook
     }
     if let Some(m) = model {
         cmd.env("DAYSHIFT_MODEL", m);
+    }
+    if let Some(e) = effort {
+        cmd.env("DAYSHIFT_EFFORT", e);
     }
     let mut child = cmd.spawn().map_err(|e| e.to_string())?;
     let pid = child.id();
