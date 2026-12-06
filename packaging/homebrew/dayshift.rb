@@ -16,13 +16,17 @@ cask "dayshift" do
   end
 
   auto_updates true
-  depends_on macos: ">= :ventura"
+  depends_on macos: :ventura
 
   app "Dayshift.app"
 
-  # Ainda sem assinatura da Apple: tira a quarentena para o macOS abrir o app sem aviso.
-  postflight do
-    system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{appdir}/Dayshift.app"]
+  # Ainda sem assinatura da Apple: tira a quarentena antes de mover o app, para o macOS abrir sem aviso.
+  preflight_steps do
+    run "/usr/bin/xattr",
+        args:           ["-dr", "com.apple.quarantine", "Dayshift.app"],
+        chdir:          ".",
+        must_succeed:   false,
+        writable_paths: ["Dayshift.app"]
   end
 
   zap trash: [
