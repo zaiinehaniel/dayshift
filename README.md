@@ -19,6 +19,16 @@ curl -fsSL https://raw.githubusercontent.com/zaiinehaniel/dayshift/main/install.
 
 Depois disso ele se atualiza sozinho.
 
+## No terminal
+
+```bash
+dayshift .                      # abre o projeto desta pasta (adiciona se for novo)
+dayshift . corrige o login      # cria a tarefa direto, com o agente e o modo do projeto
+dayshift --na-pasta . …         # a tarefa roda na pasta do projeto, sem branch
+```
+
+Cada tarefa roda numa cópia do projeto, num branch só dela. Ao terminar, o Dayshift abre um PR ou, se você escolher isso no projeto, junta direto na main desta máquina em um commit.
+
 ## O que ele faz
 
 - **Tarefas em paralelo**: cada uma no próprio worktree `.worktrees/<tarefa>` e na branch `tarefa/<tarefa>`,

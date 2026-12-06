@@ -5,7 +5,8 @@ mod mac;
 mod pty;
 
 use base64::Engine;
-use tauri::Manager;
+use std::sync::Mutex;
+use tauri::{Emitter, Manager, State};
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -531,6 +532,16 @@ async fn open_external(root: String, rel: String, editor: String, line: Option<u
     }
 }
 
+/// Links dayshift:// que chegaram (do comando `dayshift` no terminal) e a tela ainda não tratou.
+#[derive(Default)]
+struct OpenUrls(Mutex<Vec<String>>);
+
+/// A tela pega os links pendentes quando abre e a cada evento `open-url`.
+#[tauri::command]
+fn take_open_urls(urls: State<'_, OpenUrls>) -> Vec<String> {
+    std::mem::take(&mut *urls.0.lock().unwrap())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -540,6 +551,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(pty::Ptys::default())
         .manage(browser::Browser::default())
+        .manage(OpenUrls::default())
         .menu(mac::menu)
         .on_menu_event(|app, e| mac::on_menu(app, e.id().as_ref()))
         .on_window_event(|w, e| {
@@ -562,7 +574,8 @@ pub fn run() {
             search_project, file_changes, detect_editors, open_external,
             scan_projects, save_paste, mac::set_attention, hooks::hook_answer,
             pty::pty_spawn, pty::pty_attach, pty::pty_detach, pty::pty_forget, pty::pty_write, pty::pty_resize, pty::pty_kill, pty::pty_stats,
-            git::task_create, git::task_diff, git::task_file_diff, git::task_pr, git::task_remove,
+            git::task_create, git::task_diff, git::task_file_diff, git::task_pr, git::task_remove, git::task_merge,
+            take_open_urls,
             browser::browser_open, browser::browser_bounds, browser::browser_hide, browser::browser_go,
             browser::browser_source, browser::browser_close
         ])
@@ -572,6 +585,14 @@ pub fn run() {
             match event {
                 tauri::RunEvent::Exit => pty::kill_all(app),
                 tauri::RunEvent::Reopen { .. } => mac::show_main(app),
+                tauri::RunEvent::Opened { urls } => {
+                    let urls: Vec<String> = urls.into_iter().filter(|u| u.scheme() == "dayshift").map(|u| u.to_string()).collect();
+                    if !urls.is_empty() {
+                        app.state::<OpenUrls>().0.lock().unwrap().extend(urls);
+                        mac::show_main(app);
+                        let _ = app.emit("open-url", ());
+                    }
+                }
                 _ => {}
             }
         });

@@ -14,4 +14,9 @@ tar -xzf "$tmp/Dayshift.app.tar.gz" -C "$tmp"
 rm -rf "$dir/Dayshift.app"
 ditto "$tmp/Dayshift.app" "$dir/Dayshift.app"
 echo "Pronto: $dir/Dayshift.app"
+# Comando `dayshift` no terminal: num lugar do PATH em que dê para escrever sem senha.
+cli="$dir/Dayshift.app/Contents/Resources/dayshift"
+for bin in /opt/homebrew/bin /usr/local/bin "$HOME/.local/bin"; do
+  case ":$PATH:" in *":$bin:"*) [ -w "$bin" ] && ln -sf "$cli" "$bin/dayshift" && echo "Comando no terminal: dayshift ." && break ;; esac
+done
 open "$dir/Dayshift.app"

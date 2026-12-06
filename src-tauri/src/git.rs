@@ -34,17 +34,22 @@ pub struct TaskPlace {
     base_ref: Option<String>,
 }
 
-/// Cria `<repo>/.worktrees/<slug>` numa branch `tarefa/<slug>` nova. Fora de um repositório git,
-/// a tarefa roda direto na pasta do projeto.
+/// Cria `<repo>/.worktrees/<slug>` numa branch `tarefa/<slug>` nova. Com `in_place`, ou fora de um
+/// repositório git, a tarefa roda direto na pasta do projeto, sem branch.
 #[tauri::command]
-pub async fn task_create(root: String, slug: String) -> Result<TaskPlace, String> {
+pub async fn task_create(root: String, slug: String, in_place: Option<bool>) -> Result<TaskPlace, String> {
     let root = crate::expand_home(&root);
     let Ok(top) = git(&root, &["rev-parse", "--show-toplevel"]) else {
         return Ok(TaskPlace { cwd: root.to_string_lossy().into(), repo: None, branch: None, base: None, base_ref: None });
     };
     let top = PathBuf::from(top);
-    let base = git(&top, &["rev-parse", "HEAD"]).map_err(|_| "o repositório ainda não tem nenhum commit".to_string())?;
+    let base = git(&top, &["rev-parse", "HEAD"]).ok();
     let base_ref = git(&top, &["rev-parse", "--abbrev-ref", "HEAD"]).ok().filter(|b| b != "HEAD");
+    if in_place.unwrap_or(false) {
+        // Sem worktree: as alterações continuam contadas a partir do commit atual, mas não há branch nem PR.
+        return Ok(TaskPlace { cwd: root.to_string_lossy().into(), repo: None, branch: None, base, base_ref });
+    }
+    let base = base.ok_or("o repositório ainda não tem nenhum commit")?;
 
     // .worktrees/ fica fora do git só nesta máquina, sem mexer no .gitignore do projeto.
     if let Ok(common) = git(&top, &["rev-parse", "--git-common-dir"]) {
@@ -169,4 +174,42 @@ pub async fn task_remove(repo: String, cwd: String, branch: Option<String>) -> R
         },
         None => Ok("Worktree removido.".into()),
     }
+}
+
+/// Junta a tarefa na branch de onde ela saiu, aqui na máquina e sem PR: um commit só (squash) com a
+/// mensagem dada, na pasta principal do projeto. Depois remove o worktree e a branch da tarefa.
+#[tauri::command]
+pub async fn task_merge(repo: String, cwd: String, branch: String, base_ref: Option<String>, message: String) -> Result<String, String> {
+    let repo = PathBuf::from(repo);
+    let cwd = crate::expand_home(&cwd);
+    let target = base_ref.ok_or("Não sei de qual branch esta tarefa saiu, então não dá para juntar. Use um PR.")?;
+    if !git(&cwd, &["status", "--porcelain"])?.is_empty() {
+        return Err("Há alterações sem commit na tarefa. Peça ao agente para commitar antes de juntar.".into());
+    }
+    let here = git(&repo, &["rev-parse", "--abbrev-ref", "HEAD"])?;
+    if here != target {
+        return Err(format!("A pasta principal do projeto está na branch {here}. Volte para {target} e tente de novo."));
+    }
+    // Algo já preparado (staged) na pasta principal entraria junto no commit da tarefa.
+    if git(&repo, &["diff", "--cached", "--quiet"]).is_err() {
+        return Err(format!("A pasta principal tem alterações preparadas para commit na {target}. Faça o commit delas ou desfaça antes de juntar."));
+    }
+    if git(&repo, &["rev-list", "--count", &format!("{target}..{branch}")])? == "0" {
+        return Err("A tarefa não tem nenhum commit novo para juntar.".into());
+    }
+    if git(&repo, &["merge", "--squash", &branch]).is_err() {
+        let _ = git(&repo, &["reset", "--merge"]);
+        return Err(format!("A tarefa conflita com a {target}. Peça ao agente para atualizar a branch com a {target} (git rebase {target}) e tente de novo."));
+    }
+    if let Err(e) = git(&repo, &["commit", "-m", &message]) {
+        let _ = git(&repo, &["reset", "--merge"]);
+        return Err(format!("O commit na {target} falhou: {e}"));
+    }
+    let wt = git(&cwd, &["rev-parse", "--show-toplevel"]).unwrap_or_else(|_| cwd.to_string_lossy().into());
+    let cleaned = git(&repo, &["worktree", "remove", &wt]).is_ok() && git(&repo, &["branch", "-D", &branch]).is_ok();
+    Ok(if cleaned {
+        format!("Juntada na {target} em um commit. Worktree e branch removidos.")
+    } else {
+        format!("Juntada na {target} em um commit. O worktree ou a branch {branch} não saiu; remova pelo menu da tarefa.")
+    })
 }
