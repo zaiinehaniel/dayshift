@@ -437,7 +437,7 @@ function paintComposer(t) {
   const can = !!(t.cwd && !t.removed), ag = agentName(t.agent);
   const stop = t.running && c.busy && !inp.value.trim() && !(c.attach || []).length;
   inp.disabled = !can;
-  inp.placeholder = !can ? 'Esta tarefa foi encerrada' : c.busy && t.running ? 'Mande o próximo pedido; ele entra na fila' : t.sessionId ? `Responda ao ${ag}` : `Peça algo ao ${ag}`;
+  inp.placeholder = !can ? (t.removed ? 'Esta tarefa foi encerrada' : t.status || 'A tarefa não abriu') : c.busy && t.running ? 'Mande o próximo pedido; ele entra na fila' : t.sessionId ? `Responda ao ${ag}` : `Peça algo ao ${ag}`;
   b.disabled = !can || (!stop && !inp.value.trim() && !(c.attach || []).length);
   b.innerHTML = stop ? '<span class="sq"></span>' : '<svg class="ic" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg>';
   paintBar(t); paintDeliver(t); paintQueue(t);
