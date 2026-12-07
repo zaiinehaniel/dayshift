@@ -1,6 +1,6 @@
 [package]
 name = "dayshift"
-version = "0.3.0"
+version = "0.3.1"
 description = "Um lugar só para os seus agentes de código"
 edition = "2024"
 
