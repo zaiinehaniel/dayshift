@@ -289,7 +289,8 @@ function save() {
   } catch (e) {}
 }
 
-const P = id => projects.find(p => p.id === id) || projects[0];
+/* Sem nenhum projeto (primeira abertura ou todos removidos), um provisório evita quebrar a tela. */
+const P = id => projects.find(p => p.id === id) || projects[0] || { id: '', name: 'Sem projeto', color: swatches[6], mode: 'mono' };
 /* Agente de uma tarefa nova: o do projeto; senão o último usado; senão o primeiro instalado. */
 const agentFor = pid => { const p = P(pid); return [p.agent, ui.lastAgent].find(a => a && AGENT_ORDER.includes(a) && isInstalled(a)) || firstInstalled(); };
 const cur = () => tasks.find(t => t.id === ui.sel) || tasks[0];

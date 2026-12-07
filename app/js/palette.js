@@ -3,6 +3,7 @@ const pal = $('pal'), palq = $('palq');
 const palState = { mode: 'cmd', idx: 0, items: [], project: 'mesa', agent: null };
 function openPalette(mode) {
   closePop();
+  if (!projects.length && mode !== 'cmd') { if (pal.open) pal.close(); toast('Adicione um projeto antes.'); addProject(); return; }
   palState.mode = mode; palState.idx = 0; palState.projOpen = false; palState.versions = 1; palState.model = ''; palState.project = ui.filter || curPid(); palState.agent = agentFor(palState.project); palState.perm = permFor(palState.project); palState.inPlace = false; palState.queue = false;
   palq.value = mode === 'grep' ? grepState.q : '';
   if (!pal.open) pal.showModal();

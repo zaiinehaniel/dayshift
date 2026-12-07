@@ -32,6 +32,8 @@ pub struct TaskPlace {
     base: Option<String>,
     /// Branch de onde saiu, alvo do PR.
     base_ref: Option<String>,
+    /// Por que a tarefa foi para a pasta do projeto em vez de um worktree, quando foi.
+    note: Option<String>,
 }
 
 /// Cria `<repo>/.worktrees/<slug>` numa branch `tarefa/<slug>` nova. Com `in_place`, ou fora de um
@@ -39,17 +41,25 @@ pub struct TaskPlace {
 #[tauri::command]
 pub async fn task_create(root: String, slug: String, in_place: Option<bool>) -> Result<TaskPlace, String> {
     let root = crate::expand_home(&root);
+    let in_folder = |base: Option<String>, base_ref: Option<String>, note: Option<&str>| TaskPlace {
+        cwd: root.to_string_lossy().into(),
+        repo: None,
+        branch: None,
+        base,
+        base_ref,
+        note: note.filter(|_| !in_place.unwrap_or(false)).map(String::from),
+    };
     let Ok(top) = git(&root, &["rev-parse", "--show-toplevel"]) else {
-        return Ok(TaskPlace { cwd: root.to_string_lossy().into(), repo: None, branch: None, base: None, base_ref: None });
+        return Ok(in_folder(None, None, Some("A pasta não é um repositório git, então a tarefa roda direto nela, sem branch.")));
     };
     let top = PathBuf::from(top);
     let base = git(&top, &["rev-parse", "HEAD"]).ok();
     let base_ref = git(&top, &["rev-parse", "--abbrev-ref", "HEAD"]).ok().filter(|b| b != "HEAD");
-    if in_place.unwrap_or(false) {
-        // Sem worktree: as alterações continuam contadas a partir do commit atual, mas não há branch nem PR.
-        return Ok(TaskPlace { cwd: root.to_string_lossy().into(), repo: None, branch: None, base, base_ref });
-    }
-    let base = base.ok_or("o repositório ainda não tem nenhum commit")?;
+    // Na pasta, as alterações continuam contadas a partir do commit atual, mas não há branch nem PR.
+    // Sem commit não há de onde tirar um worktree: a tarefa roda na pasta até o primeiro commit.
+    let (true, Some(base)) = (!in_place.unwrap_or(false), base.clone()) else {
+        return Ok(in_folder(base, base_ref, Some("O repositório ainda não tem nenhum commit, então a tarefa roda direto na pasta, sem branch.")));
+    };
 
     // .worktrees/ fica fora do git só nesta máquina, sem mexer no .gitignore do projeto.
     if let Ok(common) = git(&top, &["rev-parse", "--git-common-dir"]) {
@@ -93,6 +103,7 @@ pub async fn task_create(root: String, slug: String, in_place: Option<bool>) -> 
         branch: Some(branch),
         base: Some(base),
         base_ref,
+        note: None,
     })
 }
 

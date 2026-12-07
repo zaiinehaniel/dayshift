@@ -154,6 +154,7 @@ async function placeAndStart(t, root, slug, inPlace, text) {
   try {
     const place = await T.core.invoke('task_create', { root, slug, inPlace });
     Object.assign(t, { cwd: place.cwd, repo: place.repo, branch: place.branch || '', base: place.base, baseRef: place.baseRef });
+    if (place.note) toast(place.note);
   } catch (e) {
     setState(t, 'done', inPlace ? 'Não abriu a pasta' : 'Não criou o worktree'); toast(String(e)); render(); return;
   }
